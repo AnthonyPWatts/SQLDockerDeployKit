@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLDockerDeployKit screenshot source</title>
+  <style>
+    :root {
+      --ink: #d8dee9;
+      --muted: #8b949e;
+      --line: #30363d;
+      --panel: #161b22;
+      --sql: #cc2927;
+      --postgres: #336791;
+      --docker: #2496ed;
+      --green: #3fb950;
+      --amber: #d29922;
+      --purple: #a371f7;
+      --mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+      --ui: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #080b10; font-family: var(--ui); color: var(--ink); }
+    body { width: max-content; }
+    .capture {
+      position: relative;
+      width: 1600px;
+      height: 900px;
+      overflow: hidden;
+      background: #0d1117;
+      isolation: isolate;
+    }
+    .capture + .capture { margin-top: 32px; }
+    .capture::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.35), transparent 78%);
+      z-index: -1;
+    }
+    .window {
+      position: absolute;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 11px;
+      box-shadow: 0 30px 85px rgba(0,0,0,.56), 0 2px 8px rgba(0,0,0,.42);
+    }
+    .titlebar {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      color: #c8d1dc;
+      background: #20242b;
+      border-bottom: 1px solid #30343b;
+      font-size: 13px;
+      user-select: none;
+    }
+    .traffic { display: flex; align-items: center; gap: 8px; margin: 0 16px; }
+    .traffic i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+    .traffic i:nth-child(1) { background: #ff5f57; }
+    .traffic i:nth-child(2) { background: #febc2e; }
+    .traffic i:nth-child(3) { background: #28c840; }
+    .win-controls { margin-left: auto; display: flex; height: 100%; }
+    .win-controls span { width: 48px; display: grid; place-items: center; color: #aab1ba; }
+    .win-controls span:last-child { font-size: 18px; }
+    .mono { font-family: var(--mono); }
+    .subtle { color: var(--muted); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; font-size: 12px; color: #b9c2ce; background: rgba(255,255,255,.04); }
+
+    /* 01: source workspace */
+    #source-workspace {
+      background:
+        radial-gradient(circle at 82% 8%, rgba(51,103,145,.32), transparent 33%),
+        radial-gradient(circle at 4% 92%, rgba(204,41,39,.20), transparent 32%),
+        #0a0f16;
+    }
+    .vscode-window { inset: 38px 48px 40px; background: #181818; }
+    .vscode-title { background: #181818; height: 36px; border-color: #2a2a2a; }
+    .vscode-mark { margin: 0 13px 0 14px; color: #23a8f2; font-size: 18px; font-weight: 800; transform: rotate(-7deg); }
+    .menu { display: flex; gap: 17px; color: #c7c7c7; }
+    .window-title { position: absolute; left: 0; right: 0; text-align: center; color: #c9c9c9; font-size: 12px; pointer-events: none; }
+    .vscode-body { height: calc(100% - 36px); display: grid; grid-template-columns: 52px 316px 1fr; grid-template-rows: 1fr 22px; }
+    .activity { grid-row: 1; background: #181818; border-right: 1px solid #282828; display: flex; flex-direction: column; align-items: center; gap: 21px; padding-top: 15px; }
+    .activity .a { color: #8c8c8c; font-size: 23px; line-height: 1; width: 52px; text-align: center; position: relative; }
+    .activity .a.active { color: #f0f0f0; }
+    .activity .a.active::before { content: ""; position: absolute; left: 0; top: -7px; bottom: -7px; width: 2px; background: #23a8f2; }
+    .activity .bottom { margin-top: auto; margin-bottom: 14px; display: grid; gap: 18px; }
+    .explorer { grid-row: 1; background: #181818; border-right: 1px solid #2a2a2a; color: #cccccc; font-size: 13px; overflow: hidden; }
+    .explorer-head { height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 19px; font-size: 11px; letter-spacing: .55px; }
+    .explorer-head b { font-weight: 500; }
+    .tree-title { height: 24px; display: flex; align-items: center; font-weight: 700; font-size: 12px; border-top: 1px solid #262626; border-bottom: 1px solid #262626; padding-left: 8px; }
+    .tree { padding: 6px 0 10px; font-family: var(--ui); }
+    .tree-row { height: 25px; display: flex; align-items: center; white-space: nowrap; padding-left: calc(8px + var(--level, 0) * 17px); }
+    .tree-row.active { background: #37373d; color: #fff; }
+    .tree-row .chev { width: 16px; color: #a9a9a9; font-size: 10px; }
+    .tree-row .ico { width: 20px; font-size: 14px; }
+    .tree-row .folder { color: #dcb67a; }
+    .tree-row .sql { color: #eecc87; }
+    .tree-row .docker { color: #4fb3f6; }
+    .tree-row .md { color: #8ec8ff; }
+    .tree-row .git { color: #e8795a; }
+    .tree-row .faded { margin-left: auto; padding-right: 12px; color: #777; font-size: 11px; }
+    .editor { grid-row: 1; background: #1e1e1e; min-width: 0; position: relative; overflow: hidden; }
+    .tabs { height: 36px; display: flex; align-items: stretch; background: #181818; border-bottom: 1px solid #242424; }
+    .tab { display: flex; align-items: center; padding: 0 14px; gap: 8px; min-width: 210px; border-right: 1px solid #242424; color: #969696; font-size: 13px; }
+    .tab.active { background: #1e1e1e; color: #fff; border-top: 1px solid #23a8f2; }
+    .breadcrumbs { height: 30px; display: flex; align-items: center; gap: 8px; color: #9d9d9d; padding: 0 16px; font-size: 12px; }
+    .code { position: absolute; top: 66px; left: 0; right: 0; bottom: 0; padding-top: 7px; font-family: var(--mono); font-size: 15px; line-height: 22px; }
+    .code-line { display: grid; grid-template-columns: 52px 1fr; white-space: pre; min-height: 22px; }
+    .code-line .ln { color: #858585; text-align: right; padding-right: 16px; user-select: none; }
+    .kw { color: #569cd6; }
+    .fn { color: #dcdcaa; }
+    .str { color: #ce9178; }
+    .com { color: #6a9955; }
+    .name { color: #9cdcfe; }
+    .type { color: #4ec9b0; }
+    .num { color: #b5cea8; }
+    .minimap { position: absolute; right: 10px; top: 82px; width: 120px; opacity: .27; font-family: var(--mono); font-size: 4px; line-height: 5px; color: #9db4c8; overflow: hidden; }
+    .statusbar { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 17px; padding: 0 10px; background: #007acc; color: white; font-size: 12px; }
+    .statusbar .right { margin-left: auto; display: flex; gap: 17px; }
+
+    /* 02: CLI */
+    #cli-usage {
+      background:
+        radial-gradient(circle at 20% -20%, #254766 0, transparent 43%),
+        radial-gradient(circle at 100% 110%, #49244f 0, transparent 42%),
+        linear-gradient(135deg, #101c27, #0b0c13 58%, #19101f);
+    }
+    .terminal-window { inset: 48px 68px; background: rgba(10,13,18,.965); backdrop-filter: blur(28px); }
+    .terminal-title { height: 46px; background: #1b1f26; border-bottom-color: #2b3039; }
+    .terminal-tabs { display: flex; align-self: stretch; align-items: stretch; margin-left: 10px; }
+    .term-tab { min-width: 265px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #0e1117; border-radius: 8px 8px 0 0; margin-top: 7px; color: #e6edf3; }
+    .ps-icon { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 4px; background: #2671be; color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .term-plus { margin-left: 12px; color: #c6ccd5; font-size: 20px; }
+    .terminal-content { padding: 25px 30px 24px; font-family: var(--mono); font-size: 15px; line-height: 24px; color: #d9e1ea; }
+    .terminal-content .line { white-space: pre; }
+    .terminal-content .prompt { color: #6dd6ff; }
+    .terminal-content .path { color: #e6d26a; }
+    .terminal-content .cmd { color: #f5f7fa; }
+    .terminal-content .ok { color: #72e0a0; }
+    .terminal-content .blue { color: #66b3ff; }
+    .terminal-content .dim { color: #75808f; }
+    .terminal-content .header { color: #f3c96b; }
+    .terminal-content .cursor { display: inline-block; width: 8px; height: 18px; background: #d8dee9; vertical-align: -3px; animation: none; }
+    .term-toast { position: absolute; right: 26px; bottom: 26px; width: 370px; padding: 14px 16px; display: flex; gap: 12px; border: 1px solid #314657; background: #101a23; border-radius: 8px; box-shadow: 0 15px 40px rgba(0,0,0,.4); font-size: 13px; }
+    .term-toast .check { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: white; background: #238636; font-weight: 800; }
+    .term-toast strong { display: block; color: #fff; margin-bottom: 3px; }
+
+    /* 03: Docker Desktop */
+    #docker-images {
+      background:
+        radial-gradient(circle at 74% 16%, rgba(36,150,237,.26), transparent 38%),
+        linear-gradient(145deg, #0c1520, #070b10 68%);
+    }
+    .docker-window { inset: 35px 46px 37px; background: #101722; color: #e6edf3; }
+    .docker-title { background: #161e29; height: 45px; }
+    .whale { color: var(--docker); font-weight: 900; font-size: 20px; margin-left: 15px; }
+    .docker-title strong { margin-left: 9px; font-size: 13px; letter-spacing: .1px; }
+    .docker-body { height: calc(100% - 45px); display: grid; grid-template-columns: 232px 1fr; }
+    .docker-nav { background: #111923; border-right: 1px solid #28313d; padding: 18px 12px; display: flex; flex-direction: column; }
+    .docker-nav .nav-row { height: 46px; display: flex; align-items: center; gap: 13px; padding: 0 14px; border-radius: 6px; color: #aeb8c5; font-size: 14px; }
+    .docker-nav .nav-row.active { background: #193958; color: #fff; }
+    .docker-nav .nav-icon { width: 21px; text-align: center; color: #90a2b4; font-size: 17px; }
+    .docker-nav .active .nav-icon { color: #5bb4f6; }
+    .docker-nav .space { flex: 1; }
+    .engine-state { border-top: 1px solid #28313d; padding: 18px 8px 2px; color: #b7c1cd; font-size: 12px; }
+    .engine-state .dot { background: #3fb950; box-shadow: 0 0 0 3px rgba(63,185,80,.13); }
+    .docker-main { padding: 28px 30px; overflow: hidden; background: #0f1620; }
+    .docker-heading { display: flex; align-items: center; }
+    .docker-heading h1 { margin: 0; font-size: 25px; font-weight: 600; }
+    .docker-heading .count { margin-left: 10px; padding: 2px 8px; border-radius: 12px; background: #26313d; color: #b8c3d0; font-size: 12px; }
+    .docker-actions { margin-left: auto; display: flex; gap: 10px; }
+    .search { width: 360px; height: 37px; border: 1px solid #34404e; border-radius: 5px; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: #8693a3; font-size: 13px; background: #131c27; }
+    .button { height: 37px; padding: 0 15px; border: 1px solid #3a4858; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #d6dee7; background: #17212c; }
+    .button.primary { background: #1478bd; border-color: #2c91d6; color: #fff; font-weight: 600; }
+    .image-table { margin-top: 23px; border: 1px solid #293441; border-radius: 7px; overflow: hidden; }
+    .image-row { min-height: 64px; display: grid; grid-template-columns: 42px minmax(390px,1.8fr) 120px 110px 140px 120px 58px; align-items: center; border-bottom: 1px solid #293441; font-size: 13px; padding: 0 10px; }
+    .image-row:last-child { border-bottom: 0; }
+    .image-row.head { min-height: 40px; color: #8e9aaa; background: #131c27; font-size: 11px; letter-spacing: .3px; text-transform: uppercase; }
+    .image-row.selected { background: #172638; }
+    .checkbox { width: 15px; height: 15px; border: 1px solid #536273; border-radius: 3px; }
+    .repo-name { overflow: hidden; }
+    .repo-name strong { display: block; color: #ecf2f8; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-name small { display: block; color: #7f8b99; margin-top: 5px; }
+    .tag { display: inline-flex; width: max-content; padding: 4px 8px; border-radius: 4px; background: #283747; color: #c9d6e2; font-family: var(--mono); font-size: 11px; }
+    .in-use { color: #77dd94; }
+    .kebab { color: #8f9cab; font-size: 20px; text-align: center; }
+    .image-details { margin-top: 22px; border: 1px solid #293441; border-radius: 7px; background: #121b25; }
+    .detail-head { height: 52px; display: flex; align-items: center; padding: 0 18px; border-bottom: 1px solid #293441; }
+    .detail-head strong { color: #f0f4f8; }
+    .detail-head .button { margin-left: auto; height: 32px; }
+    .detail-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 30px; padding: 17px 20px 20px; }
+    .detail-grid label { color: #7f8b99; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+    .detail-grid div div { margin-top: 7px; color: #dbe4ed; font-family: var(--mono); font-size: 12px; }
+
+    /* 04: DBMS query */
+    #query-results { background: #d9dee7; color: #1c2430; }
+    .db-window { inset: 26px 34px 30px; background: #f7f8fa; border-color: #aab2bd; box-shadow: 0 28px 80px rgba(40,54,74,.36); }
+    .db-title { background: #eef1f5; color: #2f3742; border-bottom-color: #c9cfd7; }
+    .db-title .db-logo { margin-left: 15px; width: 22px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, #2b88d8, #1769aa); color: white; display: grid; place-items: center; font-weight: 700; }
+    .db-title .name { color: #35404d; margin-left: 10px; }
+    .db-layout { height: calc(100% - 42px); display: grid; grid-template-columns: 52px 330px 1fr; }
+    .db-rail { background: #273241; color: #c7d1dc; display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 17px; font-size: 21px; }
+    .db-rail span:first-child { color: #fff; position: relative; }
+    .db-rail span:first-child::before { content: ""; position: absolute; left: -16px; top: -7px; bottom: -7px; width: 3px; background: #45a3ea; }
+    .db-tree { background: #f1f3f6; border-right: 1px solid #cbd1d8; font-size: 13px; overflow: hidden; }
+    .db-tree-head { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 17px; color: #4a5461; font-size: 12px; font-weight: 650; letter-spacing: .4px; }
+    .server { padding: 3px 10px 0; }
+    .db-row { height: 27px; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding-left: calc(3px + var(--level,0) * 18px); color: #47515d; }
+    .db-row.active { background: #dfe8f2; color: #1b2835; }
+    .db-row .chev { width: 13px; color: #707b87; }
+    .db-row .obj { width: 19px; color: #a67c32; text-align: center; }
+    .db-row .table-ico { color: #4f7b9f; }
+    .db-editor { display: grid; grid-template-rows: 42px 44px 285px 1fr 24px; min-width: 0; background: white; }
+    .db-tabbar { display: flex; align-items: stretch; border-bottom: 1px solid #d0d5dc; background: #f0f2f5; }
+    .db-tab { display: flex; align-items: center; gap: 8px; min-width: 230px; padding: 0 14px; background: white; border-right: 1px solid #d0d5dc; border-top: 2px solid #cc2927; font-size: 13px; }
+    .db-tab .dbdot { width: 10px; height: 10px; border-radius: 50%; background: #cc2927; }
+    .db-toolbar { display: flex; align-items: center; gap: 13px; padding: 0 14px; border-bottom: 1px solid #d5dae0; color: #46515e; font-size: 12px; }
+    .run { color: #17833e; font-weight: 700; }
+    .db-select { margin-left: auto; border: 1px solid #b8c0ca; border-radius: 3px; height: 29px; min-width: 155px; display: flex; align-items: center; padding: 0 9px; background: #fff; }
+    .sql-editor { position: relative; font-family: var(--mono); font-size: 15px; line-height: 24px; padding-top: 18px; background: #fff; border-bottom: 1px solid #cbd1d8; }
+    .sql-line { display: grid; grid-template-columns: 49px 1fr; white-space: pre; }
+    .sql-line .ln { color: #9aa3ad; text-align: right; padding-right: 15px; }
+    .sql-line .kw { color: #0000ff; }
+    .sql-line .obj-name { color: #795e26; }
+    .results { background: #fff; min-height: 0; padding: 0 16px 15px; overflow: hidden; }
+    .result-tabs { height: 42px; display: flex; align-items: flex-end; gap: 25px; border-bottom: 1px solid #d4d9df; }
+    .result-tabs span { height: 35px; display: flex; align-items: center; color: #58616c; font-size: 13px; }
+    .result-tabs .active { color: #1d2732; font-weight: 650; border-bottom: 2px solid #1681c4; }
+    .grid { margin-top: 13px; border: 1px solid #cbd1d8; font-family: var(--ui); font-size: 12px; color: #28323d; }
+    .grid-row { display: grid; grid-template-columns: 38px 55px minmax(235px, 1.5fr) 110px 115px minmax(190px, 1.2fr); min-height: 36px; align-items: center; border-bottom: 1px solid #d7dce2; }
+    .grid-row:last-child { border-bottom: 0; }
+    .grid-row > div { align-self: stretch; display: flex; align-items: center; padding: 0 10px; border-right: 1px solid #d7dce2; }
+    .grid-row > div:last-child { border-right: 0; }
+    .grid-row.head { background: #f3f5f7; color: #3a4652; font-weight: 600; min-height: 33px; }
+    .grid-row .rownum { justify-content: flex-end; color: #7b8590; background: #f7f8fa; }
+    .grid-row.selected { background: #eef7fe; }
+    .db-status { display: flex; align-items: center; padding: 0 12px; gap: 16px; background: #f0f2f5; border-top: 1px solid #cdd3da; font-size: 11px; color: #596571; }
+    .db-status .right { margin-left: auto; }
+
+    /* 05: GitHub Actions */
+    #ci-workflow { background: #0d1117; }
+    .browser-window { inset: 29px 40px 31px; background: #0d1117; }
+    .browser-title { height: 44px; background: #20242b; }
+    .browser-tab { height: 34px; min-width: 340px; display: flex; align-items: center; gap: 10px; padding: 0 15px; border-radius: 8px 8px 0 0; background: #0d1117; margin-top: 10px; color: #e6edf3; }
+    .browser-tab .gh { width: 18px; height: 18px; border-radius: 50%; background: #f0f6fc; color: #111; display: grid; place-items: center; font-size: 11px; font-weight: 900; }
+    .browser-body { height: calc(100% - 44px); display: grid; grid-template-rows: 54px 1fr; }
+    .gh-top { display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #30363d; background: #010409; font-size: 13px; }
+    .gh-top .octo { width: 28px; height: 28px; border-radius: 50%; background: #f0f6fc; color: #010409; display: grid; place-items: center; font-weight: 900; }
+    .gh-search { width: 320px; height: 32px; border: 1px solid #30363d; border-radius: 6px; display: flex; align-items: center; padding: 0 11px; color: #7d8590; background: #0d1117; }
+    .gh-main { display: grid; grid-template-columns: 278px 1fr; min-height: 0; }
+    .gh-sidebar { border-right: 1px solid #30363d; padding: 22px 18px; background: #0d1117; }
+    .repo { font-weight: 650; color: #58a6ff; margin-bottom: 22px; font-size: 14px; }
+    .run-label { color: #8b949e; font-size: 12px; margin: 17px 0 8px 8px; text-transform: uppercase; letter-spacing: .4px; }
+    .job { height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; color: #c9d1d9; font-size: 13px; }
+    .job.active { background: #161b22; }
+    .job .check { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #238636; font-size: 12px; font-weight: 800; }
+    .gh-content { padding: 23px 26px 30px; overflow: hidden; }
+    .run-head { display: flex; align-items: flex-start; padding-bottom: 18px; border-bottom: 1px solid #30363d; }
+    .big-check { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #238636; font-weight: 800; margin-right: 13px; }
+    .run-head h1 { margin: 0 0 6px; font-size: 20px; color: #f0f6fc; font-weight: 600; }
+    .run-head p { margin: 0; color: #8b949e; font-size: 13px; }
+    .run-head .branch { color: #c9d1d9; background: #21262d; border: 1px solid #30363d; border-radius: 12px; padding: 2px 8px; font-family: var(--mono); font-size: 11px; }
+    .duration { margin-left: auto; color: #8b949e; font-size: 12px; }
+    .steps { margin-top: 18px; border: 1px solid #30363d; border-radius: 7px; overflow: hidden; }
+    .step { min-height: 45px; display: flex; align-items: center; gap: 11px; padding: 0 15px; border-bottom: 1px solid #30363d; background: #0d1117; color: #c9d1d9; font-size: 13px; }
+    .step:last-child { border-bottom: 0; }
+    .step.open { display: block; padding: 0; }
+    .step-title { height: 45px; display: flex; align-items: center; gap: 11px; padding: 0 15px; background: #161b22; border-bottom: 1px solid #30363d; }
+    .step .check { color: #3fb950; font-weight: 900; }
+    .step .time { margin-left: auto; color: #7d8590; font-size: 11px; }
+    .log { background: #010409; font-family: var(--mono); font-size: 12px; line-height: 21px; padding: 13px 16px 15px; color: #c9d1d9; }
+    .log-line { display: grid; grid-template-columns: 72px 1fr; white-space: pre; }
+    .log-line .stamp { color: #6e7681; }
+    .log-line .command { color: #79c0ff; }
+    .log-line .success { color: #56d364; }
+
+    /* 06: portfolio overview */
+    #portfolio-overview {
+      width: 1920px;
+      height: 1080px;
+      background:
+        radial-gradient(circle at 76% 25%, rgba(36,150,237,.23), transparent 35%),
+        radial-gradient(circle at 14% 92%, rgba(204,41,39,.17), transparent 32%),
+        linear-gradient(135deg, #080d14, #0d1420 53%, #080b10);
+    }
+    #portfolio-overview::before { background-size: 40px 40px; opacity: .72; }
+    .hero-copy { position: absolute; left: 76px; top: 72px; width: 570px; z-index: 5; }
+    .eyebrow { color: #64b5f6; font-size: 14px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; }
+    .hero-copy h1 { margin: 15px 0 13px; color: #f4f7fb; font-size: 51px; line-height: 1.02; letter-spacing: -1.7px; font-weight: 700; }
+    .hero-copy p { margin: 0; color: #aeb9c6; font-size: 21px; line-height: 1.45; width: 540px; }
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+    .hero-pills .pill { font-size: 13px; padding: 7px 11px; background: rgba(16,23,34,.78); }
+    .brand-rail { position: absolute; left: 76px; bottom: 78px; width: 510px; padding: 25px 27px; border: 1px solid rgba(255,255,255,.10); border-radius: 14px; background: rgba(13,20,30,.78); box-shadow: 0 20px 55px rgba(0,0,0,.28); }
+    .brand-rail .flow { display: flex; align-items: center; justify-content: space-between; }
+    .brand-rail .node { display: grid; place-items: center; width: 104px; height: 70px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; color: #e1e7ee; background: #121b27; font-size: 13px; text-align: center; }
+    .brand-rail .arrow { color: #5aaef0; font-size: 23px; }
+    .brand-rail .small { margin-top: 14px; color: #8290a0; font-size: 12px; }
+    .montage { position: absolute; left: 675px; right: 55px; top: 48px; bottom: 48px; }
+    .shot-card { position: absolute; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 13px; background: #111821; box-shadow: 0 35px 90px rgba(0,0,0,.48); }
+    .shot-card img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shot-card.one { width: 815px; height: 458px; left: 148px; top: 5px; transform: rotate(1.1deg); z-index: 3; }
+    .shot-card.two { width: 700px; height: 394px; left: 8px; top: 410px; transform: rotate(-1.7deg); z-index: 2; }
+    .shot-card.three { width: 650px; height: 366px; right: 5px; bottom: 2px; transform: rotate(1.5deg); z-index: 4; }
+    .shot-card .fallback { position: absolute; z-index: 0; inset: 0; display: grid; place-items: center; font-family: var(--mono); color: #789; }
+    .portfolio-mark { position: absolute; right: 75px; bottom: 33px; color: rgba(255,255,255,.44); font-size: 12px; letter-spacing: .4px; }
+  </style>
+</head>
+<body>
+  <section class="capture" id="source-workspace" data-filename="01-sql-script-workspace.png">
+    <div class="window vscode-window">
+      <div class="titlebar vscode-title">
+        <span class="vscode-mark">⌁</span>
+        <div class="menu"><span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span></div>
+        <div class="window-title">002_seed_data.sql — SQLDockerDeployKit — Visual Studio Code</div>
+        <div class="win-controls"><span>—</span><span>□</span><span>×</span></div>
+      </div>
+      <div class="vscode-body">
+        <aside class="activity">
+          <div class="a active">▱</div><div class="a">⌕</div><div class="a">⑂</div><div class="a">▷</div><div class="a">▦</div>
+          <div class="bottom"><div class="a">◎</div><div class="a">⚙</div></div>
+        </aside>
+        <aside class="explorer">
+          <div class="explorer-head"><b>EXPLORER</b><span>•••</span></div>
+          <div class="tree-title"><span style="margin-right:7px">⌄</span> SQLDOCKERDEPLOYKIT</div>
+          <div class="tree">
+            <div class="tree-row"><span class="chev">⌄</span><span class="ico folder">▰</span><span>.github</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev">⌄</span><span class="ico folder">▰</span><span>workflows</span></div>
+            <div class="tree-row" style="--level:2"><span class="chev"></span><span class="ico git">◆</span><span>docker_ci_cd.yml</span></div>
+            <div class="tree-row"><span class="chev">⌄</span><span class="ico folder">▰</span><span>providers</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev">⌄</span><span class="ico folder">▰</span><span>postgres</span></div>
+            <div class="tree-row" style="--level:2"><span class="chev">⌄</span><span class="ico folder">▰</span><span>scripts</span></div>
+            <div class="tree-row" style="--level:3"><span class="chev"></span><span class="ico sql">▤</span><span>001_create_db_and_tables.sql</span></div>
+            <div class="tree-row" style="--level:3"><span class="chev"></span><span class="ico sql">▤</span><span>002_seed_data.sql</span></div>
+            <div class="tree-row" style="--level:2"><span class="chev"></span><span class="ico docker">▱</span><span>Dockerfile</span></div>
+            <div class="tree-row" style="--level:2"><span class="chev"></span><span class="ico md">M↓</span><span>README.md</span></div>
+            <div class="tree-row" style="--level:2"><span class="chev"></span><span class="ico sql">▤</span><span>smoke-query.sql</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev">›</span><span class="ico folder">▰</span><span>sqlserver</span></div>
+            <div class="tree-row"><span class="chev">⌄</span><span class="ico folder">▰</span><span>scripts</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev"></span><span class="ico">⌘</span><span>smoke-test-provider.sh</span></div>
+            <div class="tree-row"><span class="chev">⌄</span><span class="ico folder">▰</span><span>src</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev">⌄</span><span class="ico folder">▰</span><span>SQLScripts</span></div>
+            <div class="tree-row active" style="--level:2"><span class="chev"></span><span class="ico sql">▤</span><span>002_seed_data.sql</span><span class="faded">M</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev"></span><span class="ico docker">▱</span><span>Dockerfile</span></div>
+            <div class="tree-row" style="--level:1"><span class="chev"></span><span class="ico">⌘</span><span>entrypoint.sh</span></div>
+            <div class="tree-row"><span class="chev"></span><span class="ico md">M↓</span><span>readme.md</span></div>
+          </div>
+        </aside>
+        <main class="editor">
+          <div class="tabs"><div class="tab active"><span class="sql">▤</span><span>002_seed_data.sql</span><span style="margin-left:auto">×</span></div><div class="tab"><span class="docker">▱</span><span>Dockerfile</span></div></div>
+          <div class="breadcrumbs"><span>src</span><span>›</span><span>SQLScripts</span><span>›</span><span>002_seed_data.sql</span><span>›</span><span>MERGE</span></div>
+          <div class="code">
+            <div class="code-line"><span class="ln">1</span><span><span class="kw">USE</span> <span class="name">MoviesDB</span>;</span></div>
+            <div class="code-line"><span class="ln">2</span><span><span class="kw">GO</span></span></div>
+            <div class="code-line"><span class="ln">3</span><span></span></div>
+            <div class="code-line"><span class="ln">4</span><span><span class="com">-- Seed data for Movies table using MERGE</span></span></div>
+            <div class="code-line"><span class="ln">5</span><span><span class="kw">PRINT</span> <span class="str">'Seeding Movies table...'</span>;</span></div>
+            <div class="code-line"><span class="ln">6</span><span><span class="kw">MERGE INTO</span> <span class="name">Movies</span> <span class="kw">AS</span> target</span></div>
+            <div class="code-line"><span class="ln">7</span><span><span class="kw">USING</span> (<span class="kw">VALUES</span></span></div>
+            <div class="code-line"><span class="ln">8</span><span>    (<span class="str">'The Shawshank Redemption'</span>, <span class="num">1994</span>, <span class="str">'Drama'</span>, <span class="str">'Frank Darabont'</span>),</span></div>
+            <div class="code-line"><span class="ln">9</span><span>    (<span class="str">'The Godfather'</span>, <span class="num">1972</span>, <span class="str">'Crime'</span>, <span class="str">'Francis Ford Coppola'</span>),</span></div>
+            <div class="code-line"><span class="ln">10</span><span>    (<span class="str">'The Dark Knight'</span>, <span class="num">2008</span>, <span class="str">'Action'</span>, <span class="str">'Christopher Nolan'</span>),</span></div>
+            <div class="code-line"><span class="ln">11</span><span>    (<span class="str">'12 Angry Men'</span>, <span class="num">1957</span>, <span class="str">'Crime'</span>, <span class="str">'Sidney Lumet'</span>),</span></div>
+            <div class="code-line"><span class="ln">12</span><span>    (<span class="str">'Schindler''s List'</span>, <span class="num">1993</span>, <span class="str">'Biography'</span>, <span class="str">'Steven Spielberg'</span>)</span></div>
+            <div class="code-line"><span class="ln">13</span><span>) <span class="kw">AS</span> source (Title, ReleaseYear, Genre, Director)</span></div>
+            <div class="code-line"><span class="ln">14</span><span><span class="kw">ON</span> target.Title = source.Title <span class="kw">AND</span> target.ReleaseYear = source.ReleaseYear</span></div>
+            <div class="code-line"><span class="ln">15</span><span><span class="kw">WHEN NOT MATCHED THEN</span></span></div>
+            <div class="code-line"><span class="ln">16</span><span>    <span class="kw">INSERT</span> (Title, ReleaseYear, Genre, Director)</span></div>
+            <div class="code-line"><span class="ln">17</span><span>    <span class="kw">VALUES</span> (source.Title, source.ReleaseYear, source.Genre, source.Director);</span></div>
+            <div class="code-line"><span class="ln">18</span><span><span class="kw">GO</span></span></div>
+            <div class="code-line"><span class="ln">19</span><span><span class="kw">PRINT</span> <span class="str">'Movies table seeded successfully.'</span></span></div>
+          </div>
+          <div class="minimap">USE MoviesDB; GO -- Seed data for Movies table using MERGE PRINT 'Seeding Movies table...' MERGE INTO Movies AS target USING (VALUES ('The Shawshank Redemption', 1994, 'Drama', 'Frank Darabont'), ('The Godfather', 1972, 'Crime', 'Francis Ford Coppola'), ('The Dark Knight', 2008, 'Action', 'Christopher Nolan'), ('12 Angry Men', 1957, 'Crime', 'Sidney Lumet'), ('Schindler''s List', 1993, 'Biography', 'Steven Spielberg')) AS source (Title, ReleaseYear, Genre, Director) ON target.Title = source.Title AND target.ReleaseYear = source.ReleaseYear WHEN NOT MATCHED THEN INSERT (Title, ReleaseYear, Genre, Director) VALUES (source.Title, source.ReleaseYear, source.Genre, source.Director); GO</div>
+        </main>
+        <footer class="statusbar"><span>⑂ main*</span><span>↻</span><span>⊗ 0</span><span>△ 0</span><span class="right"><span>Ln 12, Col 78</span><span>Spaces: 4</span><span>UTF-8</span><span>CRLF</span><span>SQL</span><span>◉</span></span></footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="capture" id="cli-usage" data-filename="02-cli-usage.png">
+    <div class="window terminal-window">
+      <div class="titlebar terminal-title">
+        <div class="terminal-tabs"><div class="term-tab"><span class="ps-icon">›_</span><span>SQLDockerDeployKit — PowerShell 7</span></div><span class="term-plus">＋</span></div>
+        <div class="win-controls"><span>—</span><span>□</span><span>×</span></div>
+      </div>
+      <div class="terminal-content">
+        <div class="line"><span class="prompt">PS</span> <span class="path">C:\_Source\SQLDockerDeployKit</span><span class="dim">&gt;</span> <span class="cmd">docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main</span></div>
+        <div class="line"><span class="blue">main</span>: Pulling from anthonypwatts/sqldockerdeploykit/database-container-postgres</div>
+        <div class="line"><span class="ok">Status: Downloaded newer image</span> for ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main</div>
+        <div class="line dim">ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main</div>
+        <div class="line"> </div>
+        <div class="line"><span class="prompt">PS</span> <span class="path">C:\_Source\SQLDockerDeployKit</span><span class="dim">&gt;</span> <span class="cmd">docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 `</span></div>
+        <div class="line">  <span class="cmd">-e "POSTGRES_PASSWORD=••••••••••••" `</span></div>
+        <div class="line">  <span class="cmd">ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main</span></div>
+        <div class="line dim">9d8e1b4a707c4ae15e1a9e092b972a3127d39d4d79a67543d67317aeaa4cbe81</div>
+        <div class="line"> </div>
+        <div class="line"><span class="prompt">PS</span> <span class="path">C:\_Source\SQLDockerDeployKit</span><span class="dim">&gt;</span> <span class="cmd">docker ps --filter "name=sqldockerdeploykit" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"</span></div>
+        <div class="line header">NAMES                           STATUS                    PORTS</div>
+        <div class="line">sqldockerdeploykit-postgres     <span class="ok">Up 38 seconds (healthy)</span>   0.0.0.0:5432-&gt;5432/tcp</div>
+        <div class="line"> </div>
+        <div class="line"><span class="prompt">PS</span> <span class="path">C:\_Source\SQLDockerDeployKit</span><span class="dim">&gt;</span> <span class="cmd">docker exec sqldockerdeploykit-postgres psql -U postgres -d moviesdb `</span></div>
+        <div class="line">  <span class="cmd">-f /usr/local/share/sqldockerdeploykit/smoke-query.sql</span></div>
+        <div class="line"> movie_count | actor_count | casting_count</div>
+        <div class="line dim">-------------+-------------+---------------</div>
+        <div class="line">           <span class="ok">5</span> |           <span class="ok">5</span> |             <span class="ok">5</span></div>
+        <div class="line dim">(1 row)</div>
+        <div class="line"> </div>
+        <div class="line"><span class="prompt">PS</span> <span class="path">C:\_Source\SQLDockerDeployKit</span><span class="dim">&gt;</span> <span class="cursor"></span></div>
+      </div>
+      <div class="term-toast"><div class="check">✓</div><div><strong>Movies demo is ready</strong><span class="subtle">PostgreSQL · localhost:5432 · 5:5:5 smoke contract</span></div></div>
+    </div>
+  </section>
+
+  <section class="capture" id="docker-images" data-filename="03-docker-desktop.png">
+    <div class="window docker-window">
+      <div class="titlebar docker-title"><span class="whale">▰</span><strong>Docker Desktop</strong><div class="win-controls"><span>—</span><span>□</span><span>×</span></div></div>
+      <div class="docker-body">
+        <nav class="docker-nav">
+          <div class="nav-row"><span class="nav-icon">▣</span><span>Containers</span><span style="margin-left:auto;color:#718096">2</span></div>
+          <div class="nav-row active"><span class="nav-icon">⬢</span><span>Images</span><span style="margin-left:auto;color:#9fd2f8">2</span></div>
+          <div class="nav-row"><span class="nav-icon">◫</span><span>Volumes</span></div>
+          <div class="nav-row"><span class="nav-icon">▱</span><span>Builds</span></div>
+          <div class="nav-row"><span class="nav-icon">◈</span><span>Extensions</span></div>
+          <div class="space"></div>
+          <div class="nav-row"><span class="nav-icon">⚙</span><span>Settings</span></div>
+          <div class="engine-state"><span class="dot"></span>Engine running<br><span style="display:block;margin:8px 0 0 15px;color:#718096">Docker Desktop 4.x</span></div>
+        </nav>
+        <main class="docker-main">
+          <div class="docker-heading"><h1>Local images</h1><span class="count">2</span><div class="docker-actions"><div class="search">⌕&nbsp;&nbsp;Search images</div><div class="button">Clean up</div></div></div>
+          <div class="image-table">
+            <div class="image-row head"><div></div><div>Repository</div><div>Tag</div><div>Image ID</div><div>Created</div><div>Size</div><div></div></div>
+            <div class="image-row">
+              <div class="checkbox"></div>
+              <div class="repo-name"><strong>ghcr.io/anthonypwatts/sqldockerdeploykit/database-container</strong><small><span class="dot" style="background:#cc2927"></span>SQL Server 2022 provider · <span class="in-use">In use</span></small></div>
+              <div><span class="tag">main</span></div><div class="mono subtle">0c722e62c182</div><div>3 weeks ago</div><div>1.54 GB</div><div class="kebab">⋮</div>
+            </div>
+            <div class="image-row selected">
+              <div class="checkbox"></div>
+              <div class="repo-name"><strong>ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres</strong><small><span class="dot" style="background:#336791"></span>PostgreSQL 16 provider · <span class="in-use">In use</span></small></div>
+              <div><span class="tag">main</span></div><div class="mono subtle">b7caea60a059</div><div>3 weeks ago</div><div>432 MB</div><div class="kebab">⋮</div>
+            </div>
+          </div>
+          <section class="image-details">
+            <div class="detail-head"><strong>database-container-postgres:main</strong><div class="button primary">Run</div></div>
+            <div class="detail-grid">
+              <div><label>Repository</label><div>ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres</div></div>
+              <div><label>Provider</label><div>PostgreSQL 16</div></div>
+              <div><label>Default database</label><div>moviesdb</div></div>
+              <div><label>Exposed port</label><div>5432/tcp</div></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="capture" id="query-results" data-filename="04-dbms-query-results.png">
+    <div class="window db-window">
+      <div class="titlebar db-title"><span class="db-logo">DB</span><span class="name">MoviesDB — localhost,1433 (sa)</span><div class="win-controls"><span>—</span><span>□</span><span>×</span></div></div>
+      <div class="db-layout">
+        <aside class="db-rail"><span>▱</span><span>⌕</span><span>⑂</span><span>▦</span><span style="margin-top:auto;margin-bottom:18px">⚙</span></aside>
+        <aside class="db-tree">
+          <div class="db-tree-head"><span>CONNECTIONS</span><span>•••</span></div>
+          <div class="server">
+            <div class="db-row"><span class="chev">⌄</span><span class="obj">▣</span><b>localhost,1433 (sa)</b></div>
+            <div class="db-row" style="--level:1"><span class="chev">⌄</span><span class="obj">▰</span><span>Databases</span></div>
+            <div class="db-row" style="--level:2"><span class="chev">›</span><span class="obj">▰</span><span>System Databases</span></div>
+            <div class="db-row" style="--level:2"><span class="chev">⌄</span><span class="obj" style="color:#cc2927">●</span><b>MoviesDB</b></div>
+            <div class="db-row" style="--level:3"><span class="chev">⌄</span><span class="obj">▰</span><span>Tables</span></div>
+            <div class="db-row" style="--level:4"><span class="chev"></span><span class="obj table-ico">▦</span><span>dbo.Actors</span></div>
+            <div class="db-row active" style="--level:4"><span class="chev"></span><span class="obj table-ico">▦</span><span>dbo.Movies</span></div>
+            <div class="db-row" style="--level:4"><span class="chev"></span><span class="obj table-ico">▦</span><span>dbo.MoviesActors</span></div>
+            <div class="db-row" style="--level:3"><span class="chev">›</span><span class="obj">▰</span><span>Views</span></div>
+            <div class="db-row" style="--level:3"><span class="chev">›</span><span class="obj">▰</span><span>Programmability</span></div>
+            <div class="db-row" style="--level:3"><span class="chev">›</span><span class="obj">▰</span><span>Security</span></div>
+          </div>
+        </aside>
+        <main class="db-editor">
+          <div class="db-tabbar"><div class="db-tab"><span class="dbdot"></span><span>SQLQuery_1 — MoviesDB</span><span style="margin-left:auto">×</span></div></div>
+          <div class="db-toolbar"><span class="run">▶ Run</span><span>□ Cancel</span><span>▥ Estimated Plan</span><span>⌁ Actual Plan</span><span>Parse</span><div class="db-select">Database: <b style="margin-left:5px">MoviesDB</b><span style="margin-left:auto">⌄</span></div></div>
+          <div class="sql-editor">
+            <div class="sql-line"><span class="ln">1</span><span><span class="kw">SELECT</span> *</span></div>
+            <div class="sql-line"><span class="ln">2</span><span><span class="kw">FROM</span> <span class="obj-name">dbo.Movies</span></span></div>
+            <div class="sql-line"><span class="ln">3</span><span><span class="kw">ORDER BY</span> ReleaseYear <span class="kw">DESC</span>;</span></div>
+          </div>
+          <div class="results">
+            <div class="result-tabs"><span class="active">Results</span><span>Messages</span><span>Execution plan</span></div>
+            <div class="grid">
+              <div class="grid-row head"><div></div><div>ID</div><div>Title</div><div>ReleaseYear</div><div>Genre</div><div>Director</div></div>
+              <div class="grid-row selected"><div class="rownum">1</div><div>3</div><div>The Dark Knight</div><div>2008</div><div>Action</div><div>Christopher Nolan</div></div>
+              <div class="grid-row"><div class="rownum">2</div><div>1</div><div>The Shawshank Redemption</div><div>1994</div><div>Drama</div><div>Frank Darabont</div></div>
+              <div class="grid-row"><div class="rownum">3</div><div>5</div><div>Schindler's List</div><div>1993</div><div>Biography</div><div>Steven Spielberg</div></div>
+              <div class="grid-row"><div class="rownum">4</div><div>2</div><div>The Godfather</div><div>1972</div><div>Crime</div><div>Francis Ford Coppola</div></div>
+              <div class="grid-row"><div class="rownum">5</div><div>4</div><div>12 Angry Men</div><div>1957</div><div>Crime</div><div>Sidney Lumet</div></div>
+            </div>
+          </div>
+          <footer class="db-status"><span><span class="dot" style="background:#2da44e"></span>Connected</span><span>localhost,1433</span><span>sa</span><span class="right">5 rows&nbsp;&nbsp; · &nbsp;&nbsp;00:00:00.021</span></footer>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="capture" id="ci-workflow" data-filename="05-ci-provider-smoke-tests.png">
+    <div class="window browser-window">
+      <div class="titlebar browser-title"><div class="traffic"><i></i><i></i><i></i></div><div class="browser-tab"><span class="gh">◖</span><span>Docker CI/CD · AnthonyPWatts/SQLDockerDeployKit</span></div></div>
+      <div class="browser-body">
+        <header class="gh-top"><div class="octo">◖</div><div class="gh-search">⌕&nbsp;&nbsp;Type / to search</div><span>Pull requests</span><span>Issues</span><span>Actions</span><span>Projects</span><span style="margin-left:auto">＋&nbsp;&nbsp; ◉ &nbsp;&nbsp; ◇</span></header>
+        <div class="gh-main">
+          <aside class="gh-sidebar">
+            <div class="repo">AnthonyPWatts / SQLDockerDeployKit</div>
+            <div class="run-label">Jobs</div>
+            <div class="job"><span class="check">✓</span><span>Build sqlserver image</span></div>
+            <div class="job"><span class="check">✓</span><span>Build sqlserver-provider-layout image</span></div>
+            <div class="job active"><span class="check">✓</span><span>Build postgres image</span></div>
+          </aside>
+          <main class="gh-content">
+            <div class="run-head"><div class="big-check">✓</div><div><h1>Build postgres image</h1><p>Docker CI/CD · <span class="branch">main</span> · commit <span class="mono">d7c05bf</span></p></div><div class="duration">Completed in 30s</div></div>
+            <div class="steps">
+              <div class="step"><span class="check">✓</span><span>Set up job</span><span class="time">2s</span></div>
+              <div class="step"><span class="check">✓</span><span>Checkout repository</span><span class="time">1s</span></div>
+              <div class="step"><span class="check">✓</span><span>Set up Docker Buildx</span><span class="time">4s</span></div>
+              <div class="step"><span class="check">✓</span><span>Build smoke-test image</span><span class="time">7s</span></div>
+              <div class="step open">
+                <div class="step-title"><span class="check">✓</span><b>Smoke test image</b><span class="time">3s</span></div>
+                <div class="log">
+                  <div class="log-line"><span class="stamp">22:22:19</span><span class="command">Run bash ./scripts/smoke-test-provider.sh "postgres" "sqldockerdeploykit-ci-postgres:d7c05bf"</span></div>
+                  <div class="log-line"><span class="stamp">22:22:19</span><span>shell: /usr/bin/bash -e {0}</span></div>
+                  <div class="log-line"><span class="stamp">22:22:19</span><span>env: REGISTRY: ghcr.io</span></div>
+                  <div class="log-line"><span class="stamp">22:22:22</span><span>Smoke contract asserted: Movies 5 · Actors 5 · Castings 5</span></div>
+                  <div class="log-line"><span class="stamp">22:22:22</span><span class="success">postgres smoke test passed for sqldockerdeploykit-ci-postgres:d7c05bf.</span></div>
+                </div>
+              </div>
+              <div class="step"><span class="check">✓</span><span>Log in to the Container registry</span><span class="time">1s</span></div>
+              <div class="step"><span class="check">✓</span><span>Build and push Docker image</span><span class="time">8s</span></div>
+              <div class="step"><span class="check">✓</span><span>Complete job</span><span class="time">1s</span></div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="capture" id="portfolio-overview" data-filename="00-portfolio-overview.png">
+    <div class="hero-copy">
+      <div class="eyebrow">Containerised database delivery</div>
+      <h1>SQLDockerDeployKit</h1>
+      <p>Repeatable SQL Server and PostgreSQL demo environments, proved from bootstrap script to live query.</p>
+      <div class="hero-pills"><span class="pill"><span class="dot" style="background:#cc2927"></span>SQL Server 2022</span><span class="pill"><span class="dot" style="background:#336791"></span>PostgreSQL 16</span><span class="pill"><span class="dot" style="background:#2496ed"></span>Docker</span><span class="pill"><span class="dot" style="background:#3fb950"></span>CI smoke tested</span></div>
+    </div>
+    <div class="brand-rail"><div class="flow"><div class="node">SQL<br>scripts</div><div class="arrow">→</div><div class="node">Docker<br>image</div><div class="arrow">→</div><div class="node">5:5:5<br>proof</div></div><div class="small">Build locally, publish through GHCR, or deploy with ARM and Terraform.</div></div>
+    <div class="montage">
+      <div class="shot-card one"><img src="../../images/screenshots/04-dbms-query-results.png" alt="Database query results"><div class="fallback">query results</div></div>
+      <div class="shot-card two"><img src="../../images/screenshots/01-sql-script-workspace.png" alt="SQL scripts in Visual Studio Code"><div class="fallback">source workspace</div></div>
+      <div class="shot-card three"><img src="../../images/screenshots/02-cli-usage.png" alt="Docker CLI workflow"><div class="fallback">CLI workflow</div></div>
+    </div>
+    <div class="portfolio-mark">Anthony P. Watts · anthonypwatts.co.uk</div>
+  </section>
+</body>
+</html>

@@ -38,6 +38,38 @@ credentials, ports, readiness checks, and smoke queries are documented in
 Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLDockerDeployKit)
 for published image metadata.
 
+## See It in Action
+
+<p align="center">
+  <img src="project-docs/images/screenshots/00-portfolio-overview.png" alt="SQLDockerDeployKit portfolio overview showing SQL scripts, Docker CLI usage, and a MoviesDB query" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href="project-docs/images/screenshots/01-sql-script-workspace.png"><img src="project-docs/images/screenshots/01-sql-script-workspace.png" alt="Provider SQL scripts open in Visual Studio Code"></a><br>
+      <sub>Provider-specific SQL stays visible and maintainable.</sub>
+    </td>
+    <td width="50%">
+      <a href="project-docs/images/screenshots/02-cli-usage.png"><img src="project-docs/images/screenshots/02-cli-usage.png" alt="Docker CLI starting PostgreSQL and returning the 5:5:5 smoke result"></a><br>
+      <sub>Pull, run, inspect, and query through the CLI.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <a href="project-docs/images/screenshots/03-docker-desktop.png"><img src="project-docs/images/screenshots/03-docker-desktop.png" alt="SQL Server and PostgreSQL provider images in Docker Desktop"></a><br>
+      <sub>Both database providers packaged as local Docker images.</sub>
+    </td>
+    <td width="50%">
+      <a href="project-docs/images/screenshots/04-dbms-query-results.png"><img src="project-docs/images/screenshots/04-dbms-query-results.png" alt="SELECT query returning the MoviesDB demo rows"></a><br>
+      <sub>The seeded MoviesDB queried through a familiar database client.</sub>
+    </td>
+  </tr>
+</table>
+
+The [complete screenshot pack](project-docs/screenshots/README.md) also includes
+the provider-matrix CI smoke test and reuse notes for portfolio or article use.
+
 ## How It Fits Together
 
 ```mermaid
