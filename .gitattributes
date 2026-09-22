@@ -1,1 +1,4 @@
 *.sh text eol=lf
+
+# Exclude documentation and screenshot sources from GitHub language statistics.
+project-docs/** linguist-documentation
