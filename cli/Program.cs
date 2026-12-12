@@ -8,6 +8,8 @@ const string usage = """
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel remove <instance>
+    sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
+    sqlparcel azure <image> --provider sqlserver|postgres --mode what-if|deploy --subscription <id> --resource-group <group> --name <container-group>
 
     --database creates a database and runs every script there. Omit for existing demo scripts.
     Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
@@ -55,14 +57,38 @@ try
             throw new ArgumentException($"Unexpected option {options.Keys.First()}.");
     }
 
+    string Provider() => Required("--provider").ToLowerInvariant() switch
+    {
+        "sqlserver" => "sqlserver",
+        "postgresql" or "postgres" => "postgres",
+        _ => throw new ArgumentException("Choose sqlserver or postgres.")
+    };
+
+    if (args[0] == "azure")
+    {
+        var provider = Provider();
+        options.Remove("--mode", out var mode);
+        if (mode is null or "render")
+        {
+            var output = Required("--output");
+            options.Remove("--format", out var format);
+            CheckOptions();
+            Azure.Write(args[1], provider, format ?? "arm", output);
+        }
+        else
+        {
+            var subscription = Required("--subscription");
+            var group = Required("--resource-group");
+            var container = Required("--name");
+            CheckOptions();
+            await Azure.DeployAsync(args[1], provider, mode, subscription, group, container);
+        }
+        return 0;
+    }
+
     if (args[0] == "build")
     {
-        var provider = Required("--provider").ToLowerInvariant() switch
-        {
-            "sqlserver" => "sqlserver",
-            "postgresql" or "postgres" => "postgres",
-            _ => throw new ArgumentException("Choose sqlserver or postgres.")
-        };
+        var provider = Provider();
         var tag = Required("--tag");
         options.Remove("--database", out var database);
         CheckOptions();

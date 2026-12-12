@@ -226,6 +226,42 @@ docker exec sqldockerdeploykit-postgres psql -U postgres -d moviesdb -f /usr/loc
 ```
 
 
+### Deploy your own image to Azure
+
+Use an image you trust in a registry that Azure can pull anonymously. The
+database administrator password is passed to that image at runtime. Review
+the SQL content before making an image public. SQLParcel does not push local
+images. Set `databaseImage` in ARM or `database_image` in Terraform to a full
+reference with a tag or digest and select the matching database provider.
+
+The CLI can generate an ARM template or Terraform inputs offline. Both leave
+the password out and refuse to overwrite an existing file. Replace the
+example reference with your published image.
+
+```powershell
+$image = 'registry.example.org/team/inventory:1.0'
+& $parcel azure $image --provider postgres --output inventory.json
+& $parcel azure $image --provider postgres --format tfvars --output inventory.tfvars.json
+```
+
+Use the exported variables with the Terraform configuration in `src` and
+`terraform plan -var-file=../inventory.tfvars.json`. Set `database_name` if
+you want the connection output to include your application's database name.
+This setting does not change the scripts or create a database.
+
+For a live preview, sign in with Azure CLI and select an existing resource
+group. The following command calls Azure's what-if API. Azure CLI prompts
+for the missing secure password.
+
+```powershell
+$subscription = az account show --query id -o tsv
+& $parcel azure $image --provider postgres --mode what-if --subscription $subscription --resource-group demo --name inventory
+```
+
+Review the preview first. Changing `--mode what-if` to `--mode deploy`
+creates or updates a **billable, public** container group in UK South.
+Recreating it discards data. Use an isolated group for disposable demos.
+
 ### Option 2 - Quick Deploy to Azure with ARM Template
 The ARM template deploys the selected provider image to Azure Container
 Instances. SQL Server remains the default provider so existing one-click
@@ -276,7 +312,9 @@ first ensure you are authenticated with Azure.
 Once authenticated, proceed with the Terraform steps outlined below.
 1. Ensure you have [Terraform installed](https://developer.hashicorp.com/terraform/downloads) on your system.
 2. Navigate to the `src` folder where the `main.tf` file is located.
-3. Check the `subscription_id` value in `src/main.tf`. Change it to the subscription you want to use, or remove the line to rely on the active Azure CLI subscription.
+3. Set `ARM_SUBSCRIPTION_ID` for the selected account. In PowerShell use
+   `$env:ARM_SUBSCRIPTION_ID = az account show --query id -o tsv`.
+   Supply `sa_password` when Terraform prompts or through your secret manager.
 4. Initialise Terraform to download the required providers:
    ```shell
    terraform init
@@ -284,22 +322,22 @@ Once authenticated, proceed with the Terraform steps outlined below.
 5. Review the execution plan to ensure the resources will be created as expected.
    SQL Server is the default provider:
    ```shell
-   terraform plan -var "sa_password=YourStrong!Passw0rd"
+   terraform plan
    ```
    To deploy PostgreSQL instead, set `database_provider`:
    ```shell
-   terraform plan -var "database_provider=postgres" -var "sa_password=YourStrong!Passw0rd"
+   terraform plan -var "database_provider=postgres"
    ```
    The `sa_password` variable name is retained for SQL Server compatibility. For
    PostgreSQL deployments it supplies `POSTGRES_PASSWORD` for the `postgres`
    account.
 6. Apply the Terraform configuration to deploy the resources. For SQL Server:
    ```shell
-   terraform apply -var "sa_password=YourStrong!Passw0rd"
+   terraform apply
    ```
    For PostgreSQL:
    ```shell
-   terraform apply -var "database_provider=postgres" -var "sa_password=YourStrong!Passw0rd"
+   terraform apply -var "database_provider=postgres"
    ```
    Confirm the prompt with `yes` to proceed with the deployment.
 

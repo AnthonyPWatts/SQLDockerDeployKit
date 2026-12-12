@@ -9,3 +9,5 @@
 .terraform/
 bin/
 obj/
+*.tfvars
+*.tfvars.json

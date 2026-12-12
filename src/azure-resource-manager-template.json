@@ -2,6 +2,20 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    "databaseImage": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional trusted public image with tag or digest. The provider determines the port and admin password variable."
+      }
+    },
+    "containerGroupName": {
+      "type": "string",
+      "defaultValue": "databasecontainergroup",
+      "metadata": {
+        "description": "Name of the Azure container group to create or update."
+      }
+    },
     "containerLocation": {
       "type": "string",
       "defaultValue": "uksouth",
@@ -54,14 +68,14 @@
     {
       "type": "Microsoft.ContainerInstance/containerGroups",
       "apiVersion": "2025-09-01",
-      "name": "databasecontainergroup",
+      "name": "[parameters('containerGroupName')]",
       "location": "[parameters('containerLocation')]",
       "properties": {
         "containers": [
           {
             "name": "databasecontainer",
             "properties": {
-              "image": "[variables('selectedProvider').image]",
+              "image": "[if(empty(parameters('databaseImage')), variables('selectedProvider').image, parameters('databaseImage'))]",
               "resources": {
                 "requests": {
                   "cpu": 0.5,

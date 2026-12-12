@@ -66,6 +66,11 @@ jobs:
         with:
           terraform_version: 1.12.2
       - run: pwsh -File scripts/test-arm.ps1
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build cli -c Release
+      - run: pwsh -File scripts/test-azure.ps1
       - run: terraform -chdir=src init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=src validate
       - run: terraform -chdir=src test
