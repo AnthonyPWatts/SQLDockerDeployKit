@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using SqlParcel;
 
 const string usage = """
+    sqlparcel init <new-directory> --provider sqlserver|postgres|mysql
     sqlparcel build <directory> --provider sqlserver|postgres|mysql --tag <image:tag> [--database <name>]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel list [--json]
@@ -84,13 +85,13 @@ try
             throw new ArgumentException($"Unexpected option {options.Keys.First()}.");
     }
 
-    string Provider(bool localBuild = false) => Required("--provider").ToLowerInvariant() switch
+    string Provider(bool local = false) => Required("--provider").ToLowerInvariant() switch
     {
         "sqlserver" => "sqlserver",
         "postgresql" or "postgres" => "postgres",
-        "mysql" when localBuild => "mysql",
+        "mysql" when local => "mysql",
         "mysql" => throw new ArgumentException($"MySQL does not support {args[0]}. Use a local build."),
-        _ when localBuild => throw new ArgumentException("Choose sqlserver, postgres or mysql."),
+        _ when local => throw new ArgumentException("Choose sqlserver, postgres or mysql."),
         _ => throw new ArgumentException("Choose sqlserver or postgres.")
     };
 
@@ -135,9 +136,17 @@ try
         return 0;
     }
 
+    if (args[0] == "init")
+    {
+        var provider = Provider(local: true);
+        CheckOptions();
+        Scripts.CreateExample(args[1], provider);
+        return 0;
+    }
+
     if (args[0] == "build")
     {
-        var provider = Provider(localBuild: true);
+        var provider = Provider(local: true);
         var tag = Required("--tag");
         options.Remove("--database", out var database);
         CheckOptions();

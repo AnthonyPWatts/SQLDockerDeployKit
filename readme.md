@@ -54,11 +54,14 @@ $parcel = './cli/bin/tools/sqlparcel'
 
 ### Try MoviesDB
 
-From the repository root, use the path to your executable or local tool
-in `$parcel`. Use an absolute path if you extracted it elsewhere.
+Set `$parcel` to your executable or local tool path. From any working
+directory, use `init` to create an editable MoviesDB example. It runs
+offline and requires a new directory. If you already have SQL scripts,
+skip `init` and give `build` their directory.
 
 ```powershell
-& $parcel build ./src/SQLScripts --provider sqlserver --tag movies:dev
+& $parcel init ./movie-scripts --provider sqlserver
+& $parcel build ./movie-scripts --provider sqlserver --tag movies:dev
 $env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
 & $parcel start movies:dev --name movies-a --port 0
 & $parcel start movies:dev --name movies-b --port 0
@@ -91,7 +94,8 @@ and runtime password. This example leaves the port private and queries the
 database inside the container.
 
 ```powershell
-& $parcel build ./providers/postgres/scripts --provider postgres --tag movies:pg
+& $parcel init ./movie-scripts-pg --provider postgres
+& $parcel build ./movie-scripts-pg --provider postgres --tag movies:pg
 $env:POSTGRES_PASSWORD = 'Pg1!' + [guid]::NewGuid().ToString('N')
 & $parcel start movies:pg --name movies-pg
 docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldockerdeploykit/smoke-query.sql

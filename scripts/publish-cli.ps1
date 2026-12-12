@@ -38,6 +38,28 @@ try {
     if ($LASTEXITCODE -or (Get-Content $template -Raw | ConvertFrom-Json).parameters.databaseImage.defaultValue -cne 'example.org/team/inventory:v1') {
         throw 'Extracted executable did not produce the expected template'
     }
+
+    $examples = @{
+        sqlserver = 'src/SQLScripts'
+        postgres = 'providers/postgres/scripts'
+        mysql = 'providers/mysql/scripts'
+    }
+    foreach ($provider in $examples.Keys) {
+        $sample = Join-Path $verify "$provider example"
+        & "$verify/$executable" init $sample --provider $provider
+        if ($LASTEXITCODE) { throw "Could not create the $provider example" }
+        $original = @(Get-ChildItem -LiteralPath "$PSScriptRoot/../$($examples[$provider])" -Filter '*.sql')
+        if ($original.Count -ne @(Get-ChildItem -LiteralPath $sample -File).Count) {
+            throw "Unexpected files in $provider example"
+        }
+        foreach ($file in $original) {
+            $copy = Join-Path $sample $file.Name
+            if ((Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "Mismatched $provider example file $($file.Name)"
+            }
+        }
+    }
+
     $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     $filename = [IO.Path]::GetFileName($archive)
     Copy-Item -LiteralPath $archive -Destination $output.FullName

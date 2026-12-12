@@ -19,4 +19,14 @@
     <EmbeddedResource Include="../providers/mysql/Dockerfile" LogicalName="providers/mysql/Dockerfile" />
     <EmbeddedResource Include="../providers/mysql/smoke-query.sql" LogicalName="providers/mysql/smoke-query.sql" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the sample files belong in the executable. -->
+    <EmbeddedResource Include="../src/SQLScripts/001_create_db_and_tables.sql;../src/SQLScripts/002_seed_data.sql"
+                      LogicalName="examples/sqlserver/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../providers/postgres/scripts/001_create_db_and_tables.sql;../providers/postgres/scripts/002_seed_data.sql"
+                      LogicalName="examples/postgres/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../providers/mysql/scripts/001_create_tables.sql;../providers/mysql/scripts/002_seed_data.sql"
+                      LogicalName="examples/mysql/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
