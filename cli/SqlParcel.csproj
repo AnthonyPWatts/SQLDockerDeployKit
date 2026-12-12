@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>sqlparcel</ToolCommandName>
-    <Description>Build and run disposable SQL Server and PostgreSQL databases from SQL scripts.</Description>
+    <Description>Build and run disposable SQL Server, PostgreSQL and MySQL databases from SQL scripts.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,5 +16,7 @@
     <EmbeddedResource Include="../providers/sqlserver/smoke-query.sql" LogicalName="providers/sqlserver/smoke-query.sql" />
     <EmbeddedResource Include="../providers/postgres/Dockerfile" LogicalName="providers/postgres/Dockerfile" />
     <EmbeddedResource Include="../providers/postgres/smoke-query.sql" LogicalName="providers/postgres/smoke-query.sql" />
+    <EmbeddedResource Include="../providers/mysql/Dockerfile" LogicalName="providers/mysql/Dockerfile" />
+    <EmbeddedResource Include="../providers/mysql/smoke-query.sql" LogicalName="providers/mysql/smoke-query.sql" />
   </ItemGroup>
 </Project>

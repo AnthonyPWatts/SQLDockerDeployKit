@@ -9,6 +9,7 @@ Build a Docker image from a directory of SQL scripts, then start as many
 independent development databases as you need. Reset one after a test and
 keep working in the others. SQLParcel combines SQLDockerDeployKit's SQL
 Server 2022 and PostgreSQL 16 images with the directory workflow from SQLBox.
+You can also [build MySQL 8.4 databases locally](providers/mysql/README.md).
 
 ## Local development
 
@@ -126,7 +127,7 @@ users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
 ### Save a database state
 
-If you have prepared a useful test case in a running SQLParcel instance,
+If you have prepared a useful test case in a SQL Server or PostgreSQL instance,
 capture that single database in a new local image. For example, with the
 PostgreSQL image above and `POSTGRES_PASSWORD` set in your environment, run
 
@@ -186,6 +187,7 @@ Both commands preview changes unless you pass `--execute`.
 | --- | --- | --- |
 | A local SQL Server demo database | [Quick Start with Docker](#option-1---quick-start-with-docker) | `MoviesDB` on `localhost,1433` |
 | A local PostgreSQL demo database | [PostgreSQL provider](#postgresql-provider) | `moviesdb` on `localhost:5432` |
+| A local MySQL demo database | [MySQL provider](providers/mysql/README.md) | `moviesdb` on a loopback port |
 | A one-click Azure demo | [ARM Quick Deploy](#option-2---quick-deploy-to-azure-with-arm-template) | Azure Container Instances with the selected provider |
 | Repeatable Azure infrastructure | [Terraform deployment](#option-3---quick-deploy-with-terraform) | Provider-aware ACI deployment outputs |
 | Provider internals | [Database Provider Model](docs/providers.md) | Build, smoke-test, and extension details |

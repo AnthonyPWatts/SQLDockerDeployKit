@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using SqlParcel;
 
 const string usage = """
-    sqlparcel build <directory> --provider sqlserver|postgres --tag <image:tag> [--database <name>]
+    sqlparcel build <directory> --provider sqlserver|postgres|mysql --tag <image:tag> [--database <name>]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel snapshot <instance> --database <name> --tag <image:tag> [--timeout <seconds>]
@@ -18,7 +18,7 @@ const string usage = """
     On build, --database creates a database and runs every script there. Omit for existing demo scripts.
     Snapshot stores one database in a local image. Only use data you can safely share.
     apply lists scripts. migrate and rollback read database history. Only --execute writes changes.
-    Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
+    Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD), POSTGRES_PASSWORD or MYSQL_ROOT_PASSWORD.
     Ports are private unless requested. Use --port 0 for an available loopback port.
     The default readiness timeout is 180 seconds. Reset and remove discard instance data.
     """;
@@ -77,10 +77,13 @@ try
             throw new ArgumentException($"Unexpected option {options.Keys.First()}.");
     }
 
-    string Provider() => Required("--provider").ToLowerInvariant() switch
+    string Provider(bool localBuild = false) => Required("--provider").ToLowerInvariant() switch
     {
         "sqlserver" => "sqlserver",
         "postgresql" or "postgres" => "postgres",
+        "mysql" when localBuild => "mysql",
+        "mysql" => throw new ArgumentException($"MySQL does not support {args[0]}. Use a local build."),
+        _ when localBuild => throw new ArgumentException("Choose sqlserver, postgres or mysql."),
         _ => throw new ArgumentException("Choose sqlserver or postgres.")
     };
 
@@ -127,7 +130,7 @@ try
 
     if (args[0] == "build")
     {
-        var provider = Provider();
+        var provider = Provider(localBuild: true);
         var tag = Required("--tag");
         options.Remove("--database", out var database);
         CheckOptions();
