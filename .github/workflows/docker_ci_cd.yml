@@ -10,13 +10,12 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  build-and-push-image:
+  smoke:
     name: Build ${{ matrix.name }} image
     runs-on: ubuntu-latest
 
     permissions:
       contents: read
-      packages: write
 
     strategy:
       fail-fast: false
@@ -24,29 +23,20 @@ jobs:
         include:
           - name: sqlserver
             provider: sqlserver
-            image_name: ${{ github.repository }}/database-container
             dockerfile: ./src/Dockerfile
             smoke_image: sqldockerdeploykit-ci-sqlserver
-            publish: true
           - name: sqlserver-provider-layout
             provider: sqlserver
-            image_name: ${{ github.repository }}/database-container-sqlserver-provider
             dockerfile: ./providers/sqlserver/Dockerfile
             smoke_image: sqldockerdeploykit-ci-sqlserver-provider
-            publish: false
           - name: postgres
             provider: postgres
-            image_name: ${{ github.repository }}/database-container-postgres
             dockerfile: ./providers/postgres/Dockerfile
             smoke_image: sqldockerdeploykit-ci-postgres
-            publish: true
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
 
       - name: Build smoke-test image
         run: docker build -t "${{ matrix.smoke_image }}:${{ github.sha }}" -f "${{ matrix.dockerfile }}" .
@@ -54,8 +44,40 @@ jobs:
       - name: Smoke test image
         run: bash ./scripts/smoke-test-provider.sh "${{ matrix.provider }}" "${{ matrix.smoke_image }}:${{ github.sha }}"
 
+  templates:
+    name: Validate Azure templates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - run: pwsh -File scripts/test-arm.ps1
+      - run: terraform -chdir=src init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=src validate
+      - run: terraform -chdir=src test
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: [smoke, templates]
+    if: github.event_name == 'push' && github.repository_owner == 'AnthonyPWatts'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: database-container
+            dockerfile: ./src/Dockerfile
+          - image: database-container-postgres
+            dockerfile: ./providers/postgres/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Log in to the Container registry
-        if: github.event_name == 'push' && matrix.publish
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -63,18 +85,21 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata (tags, labels) for Docker
-        if: matrix.publish
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ matrix.image_name }}
+          images: |
+            ghcr.io/anthonypwatts/sqldockerdeploykit/${{ matrix.image }}
+            ghcr.io/anthonypwatts/sqlparcel/${{ matrix.image }}
 
       - name: Build and push Docker image
-        if: matrix.publish
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Verify anonymous pulls and identical image IDs
+        run: bash scripts/check-pulls.sh "${{ matrix.image }}"

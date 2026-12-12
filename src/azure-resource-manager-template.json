@@ -2,6 +2,21 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
+    "containerLocation": {
+      "type": "string",
+      "defaultValue": "uksouth",
+      "metadata": {
+        "description": "Azure region for the container group."
+      }
+    },
+    "imageNamespace": {
+      "type": "string",
+      "defaultValue": "sqldockerdeploykit",
+      "allowedValues": ["sqldockerdeploykit", "sqlparcel"],
+      "metadata": {
+        "description": "GHCR namespace. Select sqlparcel only after the public aliases are available."
+      }
+    },
     "databaseProvider": {
       "type": "string",
       "defaultValue": "sqlserver",
@@ -23,12 +38,12 @@
   "variables": {
     "providerSettings": {
       "sqlserver": {
-        "image": "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main",
+        "image": "[format('ghcr.io/anthonypwatts/{0}/database-container:main', parameters('imageNamespace'))]",
         "port": 1433,
         "passwordEnvironmentVariable": "MSSQL_SA_PASSWORD"
       },
       "postgres": {
-        "image": "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main",
+        "image": "[format('ghcr.io/anthonypwatts/{0}/database-container-postgres:main', parameters('imageNamespace'))]",
         "port": 5432,
         "passwordEnvironmentVariable": "POSTGRES_PASSWORD"
       }
@@ -38,9 +53,9 @@
   "resources": [
     {
       "type": "Microsoft.ContainerInstance/containerGroups",
-      "apiVersion": "2021-03-01",
+      "apiVersion": "2025-09-01",
       "name": "databasecontainergroup",
-      "location": "uksouth",
+      "location": "[parameters('containerLocation')]",
       "properties": {
         "containers": [
           {

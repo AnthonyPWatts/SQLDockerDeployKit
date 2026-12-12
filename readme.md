@@ -28,12 +28,16 @@ credentials, ports, readiness checks, and smoke queries are documented in
 
 ## Quicklinks
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 | Image | Provider | Published tag |
 | --- | --- | --- |
 | `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
 | `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+
+The names above remain the defaults for Docker, ARM and Terraform. See the
+[SQLParcel migration guide](docs/migration.md) for the new aliases, verification
+commands and the SQLBox transition.
 
 Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLDockerDeployKit)
 for published image metadata.
@@ -156,7 +160,7 @@ Fill in the necessary parameters and deploy.
   `saPassword` value. The template exposes port `5432` and maps the password to
   `POSTGRES_PASSWORD` for the `postgres` account.
 
-[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 Azure Container Instances caveat: this template is intended for demos,
 development, and smoke testing. It exposes the database port publicly and does
@@ -296,5 +300,8 @@ General instructions for changing the SA password on SQL Server:
 Contributions to the SQLDockerDeployKit project are welcome. Please fork the repository and submit a pull request with your changes.
 
 ## Licence
+
+The SQLBox prototype has a separate [MIT notice](docs/SQLBox-LICENSE.txt).
+SQLParcel implements its directory workflow independently using this project's providers.
 
 This project is released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, for any purpose, commercial or non-commercial, and by any means. There are no restrictions. Use it as you see fit.
