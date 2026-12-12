@@ -9,8 +9,8 @@ to preserve ordinal filename order across operating systems and database locales
 
 | Choose | When you want | Published image |
 | --- | --- | --- |
-| SQL Server | The default MoviesDB demo, SQL Server tooling, or backwards-compatible repository behaviour | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
-| PostgreSQL | The same demo shape on PostgreSQL, port `5432`, and native PostgreSQL bootstrap behaviour | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+| SQL Server | The default MoviesDB demo, SQL Server tooling, or backwards-compatible repository behaviour | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` |
+| PostgreSQL | The same demo shape on PostgreSQL, port `5432`, and native PostgreSQL bootstrap behaviour | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
 
 ## Container Lifecycle
 
@@ -94,8 +94,8 @@ is selected explicitly with `databaseProvider=postgres` in ARM or
 
 | Provider | Cloud image | Public port | Secure password variable | Username | Database |
 | --- | --- | --- | --- | --- | --- |
-| SQL Server | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` | `1433` | `MSSQL_SA_PASSWORD` | `sa` | `MoviesDB` |
-| PostgreSQL | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` | `5432` | `POSTGRES_PASSWORD` | `postgres` | `moviesdb` |
+| SQL Server | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` | `1433` | `MSSQL_SA_PASSWORD` | `sa` | `MoviesDB` |
+| PostgreSQL | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` | `5432` | `POSTGRES_PASSWORD` | `postgres` | `moviesdb` |
 
 The Terraform variable remains named `sa_password` so existing SQL Server
 automation does not break. When PostgreSQL is selected, that value is mapped to
@@ -134,10 +134,10 @@ test starts the image, runs the provider's smoke query, and asserts the expected
 The workflow covers:
 
 - the legacy `src/Dockerfile`, published as
-  `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main`;
+  `ghcr.io/anthonypwatts/sqlparcel/database-container:main`;
 - the provider-layout SQL Server Dockerfile, smoke-tested but not published;
 - the PostgreSQL provider Dockerfile, published as
-  `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main`.
+  `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main`.
 
 You can run the same smoke helper locally after building an image:
 

@@ -61,7 +61,7 @@ schema, seed data, and `5:5:5` smoke contract. Volatile local details such as th
 container ID and displayed image sizes are illustrative.
 
 The GitHub Actions composition is based on successful workflow run
-[#58](https://github.com/AnthonyPWatts/SQLDockerDeployKit/actions/runs/28133411202)
+[#58](https://github.com/AnthonyPWatts/SQLParcel/actions/runs/28133411202)
 for commit `d7c05bf`; its job names, status, and timings were checked against the
 run. The explanatory `5:5:5` line summarises the assertion performed by
 `scripts/smoke-test-provider.sh` rather than reproducing a literal log line.

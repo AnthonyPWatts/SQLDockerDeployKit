@@ -4,19 +4,32 @@ SQLParcel continues SQLDockerDeployKit in the same repository. The CLI is
 optional. Existing scripts, image names, Dockerfiles, smoke commands, ARM
 password parameter and Terraform variables still work.
 
+## Repository
+
+The repository moved to [AnthonyPWatts/SQLParcel](https://github.com/AnthonyPWatts/SQLParcel).
+Existing clones keep their history. To update an HTTPS remote, run the
+following command from the original checkout.
+
+```sh
+git remote set-url origin https://github.com/AnthonyPWatts/SQLParcel.git
+```
+
+For an SSH remote use `git@github.com:AnthonyPWatts/SQLParcel.git`. Update any
+saved [ARM template URL](https://raw.githubusercontent.com/AnthonyPWatts/SQLParcel/refs/heads/main/src/azure-resource-manager-template.json)
+or use the updated [Quick Deploy button](../readme.md#quicklinks).
+
 ## Registry and Azure
 
-The release workflow tags the same build under two explicit namespaces.
-The repository name no longer determines the package names. Existing pulls
-and deployments continue to use the first pair.
+Both public namespaces receive the same build. Their names are independent
+of the GitHub repository name. The original pull commands still work.
 
 ```sh
 docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
 docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
 ```
 
-The following aliases require the first dual publication and public read access.
-Check them before switching any clients.
+New deployments use SQLParcel. To check both pairs locally, run the helper
+from the repository root. It pulls anonymously and compares image IDs.
 
 ```sh
 docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
@@ -24,11 +37,12 @@ docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 bash scripts/check-pulls.sh
 ```
 
-The check uses an empty Docker client configuration and compares the image IDs
-for each pair. Once it passes, select `imageNamespace=sqlparcel` in ARM or
-`-var=image_namespace=sqlparcel` in Terraform. Omit the option to return to
-`sqldockerdeploykit`. Both templates still default to SQL Server in UK South.
-ARM accepts an optional `containerLocation` override.
+**Existing Azure deployments** can keep the original image reference by
+setting `imageNamespace=sqldockerdeploykit` in ARM or
+`-var=image_namespace=sqldockerdeploykit` in Terraform. Review the plan before
+applying. A changed image reference can recreate a disposable database even
+when the image content is identical. Both templates still default to SQL
+Server in UK South. ARM accepts an optional `containerLocation` override.
 
 ## SQLBox
 
@@ -46,14 +60,10 @@ fixed sleeps, embedded passwords and machine-specific launch profile are
 unnecessary. Use the [local walkthrough](../readme.md#local-development)
 with your original script directory and supply credentials at runtime.
 
-## Release checklist
+## Verifying the migration
 
-1. Pass the direct Docker, CLI isolation and Azure template checks in CI.
-2. Publish from the default branch. Verify anonymous pulls above for both
-   engines. Check package visibility and repository access if GHCR denies a pull.
-3. Before renaming the repository, check the target name again. After the
-   rename replace the repository segment in both README quick-deploy URLs,
-   the Actions badge and package-list link. Fetch the decoded template URL
-   and compare it with the checked-in ARM JSON. Keep the image namespaces.
-4. Publish the SQLBox migration link and confirm both engines work from a clean
-   checkout. Retain the original source and its licence when archiving SQLBox.
+Run the [provider checks](providers.md#dialect-boundary) from a clean checkout.
+Both engines should return five movies, five actors and five links. Each
+isolation test also checks its index and confirms that resetting a modified
+database leaves the other instance intact. The default-branch workflow checks
+both public registry paths after every publication.

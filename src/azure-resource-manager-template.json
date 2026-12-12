@@ -11,10 +11,10 @@
     },
     "imageNamespace": {
       "type": "string",
-      "defaultValue": "sqldockerdeploykit",
+      "defaultValue": "sqlparcel",
       "allowedValues": ["sqldockerdeploykit", "sqlparcel"],
       "metadata": {
-        "description": "GHCR namespace. Select sqlparcel only after the public aliases are available."
+        "description": "GHCR namespace. Select sqldockerdeploykit to keep the original image reference."
       }
     },
     "databaseProvider": {

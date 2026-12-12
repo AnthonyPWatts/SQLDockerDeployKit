@@ -9,7 +9,7 @@ bootstrap lifecycle, but not the SQL dialect.
 | Item | Value |
 | --- | --- |
 | Base image | `postgres:16` |
-| Published image | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+| Published image | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
 | Local port | `5432` |
 | Database | `moviesdb` |
 | Username | `postgres` |
@@ -19,11 +19,13 @@ bootstrap lifecycle, but not the SQL dialect.
 
 ## Run the Published Image
 
-Run the published PostgreSQL image from GHCR:
+Set `POSTGRES_PASSWORD` in the calling shell before running the examples.
+The [Docker walkthrough](../../readme.md#option-1---quick-start-with-docker)
+shows how to generate a temporary password.
 
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
+docker run --name sqldockerdeploykit-postgres -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 ```
 
 ## Build Locally
@@ -32,7 +34,7 @@ Or build and run from the repository root:
 
 ```shell
 docker build -t sqldockerdeploykit-postgres -f providers/postgres/Dockerfile .
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" sqldockerdeploykit-postgres
+docker run --name sqldockerdeploykit-postgres -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD sqldockerdeploykit-postgres
 ```
 
 ## Smoke Query

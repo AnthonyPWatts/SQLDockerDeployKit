@@ -10,9 +10,9 @@ variable "sa_password" {
 }
 
 variable "image_namespace" {
-  description = "GHCR namespace. Select sqlparcel only after the public aliases are available."
+  description = "GHCR namespace. Select sqldockerdeploykit to keep the original image reference."
   type        = string
-  default     = "sqldockerdeploykit"
+  default     = "sqlparcel"
 
   validation {
     condition     = contains(["sqldockerdeploykit", "sqlparcel"], var.image_namespace)

@@ -1,6 +1,6 @@
 # SQLParcel
 
-[![Docker CI/CD](https://github.com/AnthonyPWatts/SQLDockerDeployKit/actions/workflows/docker_ci_cd.yml/badge.svg)](https://github.com/AnthonyPWatts/SQLDockerDeployKit/actions/workflows/docker_ci_cd.yml)
+[![Docker CI/CD](https://github.com/AnthonyPWatts/SQLParcel/actions/workflows/docker_ci_cd.yml/badge.svg)](https://github.com/AnthonyPWatts/SQLParcel/actions/workflows/docker_ci_cd.yml)
 ![SQL Server 2022](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
 [![Licence: Public Domain](https://img.shields.io/badge/licence-public%20domain-brightgreen.svg)](#licence)
@@ -84,18 +84,18 @@ users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
 ## Quicklinks
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLParcel%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 | Image | Provider | Published tag |
 | --- | --- | --- |
-| `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
-| `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+| `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` |
+| `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
 
-The names above remain the defaults for Docker, ARM and Terraform. See the
-[SQLParcel migration guide](docs/migration.md) for the new aliases, verification
-commands and the SQLBox transition.
+The original `sqldockerdeploykit` images are still published. For existing
+Azure deployments, see the [migration guide](docs/migration.md) before
+applying a plan that changes the image reference.
 
-Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLDockerDeployKit)
+Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLParcel)
 for published image metadata.
 
 ## See It in Action
@@ -160,36 +160,46 @@ flowchart LR
 
 ## Deployment Options
 ### Option 1 - Quick Start with Docker
+
+Set the provider password in the calling shell first. The PowerShell
+[local example](#local-development) generates one, or use Bash with OpenSSL.
+The following commands publish the port on loopback only.
+
+```bash
+export MSSQL_SA_PASSWORD="Sp1!$(openssl rand -hex 16)"
+export POSTGRES_PASSWORD="Pg1!$(openssl rand -hex 16)"
+```
+
 #### SQL Server, default provider
 If you want to work with the unchanged example MoviesDB locally, pull the default SQL Server image from the GitHub Container Registry:
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
-Start the Docker container in detached mode (-d) and map port 1433 from the container to port 1433 on the host machine, allowing SQL Server connections:
+Start the container in detached mode on local port 1433.
 ```shell
-docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
+docker run --name sqldockerdeploykit-sqlserver -d -p 127.0.0.1:1433:1433 -e MSSQL_SA_PASSWORD ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
 Run the SQL Server smoke query:
 
 ```shell
-docker exec sqldockerdeploykit-sqlserver bash -lc 'sqlcmd -C -S localhost -U SA -P "YourStrong!Passw0rd" -i /tmp/app/provider/smoke-query.sql'
+docker exec sqldockerdeploykit-sqlserver bash -lc 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -b -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
 ```
 
 #### PostgreSQL provider
 If you want the published PostgreSQL MoviesDB image, pull and run the PostgreSQL provider from the GitHub Container Registry:
 
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
+docker run --name sqldockerdeploykit-postgres -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 ```
 
 Alternatively, for provider development, build and run the PostgreSQL image locally from the repository root:
 
 ```shell
 docker build -t sqldockerdeploykit-postgres -f providers/postgres/Dockerfile .
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" sqldockerdeploykit-postgres
+docker run --name sqldockerdeploykit-postgres -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD sqldockerdeploykit-postgres
 ```
 
 Run the PostgreSQL smoke query:
@@ -216,7 +226,7 @@ Fill in the necessary parameters and deploy.
   `saPassword` value. The template exposes port `5432` and maps the password to
   `POSTGRES_PASSWORD` for the `postgres` account.
 
-[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLParcel%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 Azure Container Instances caveat: this template is intended for demos,
 development, and smoke testing. It exposes the database port publicly and does
@@ -310,7 +320,7 @@ docker build -t sqldockerdeploykit -f src/Dockerfile .
 ```
 5. Run the Docker container:
 ```shell
-docker run --name myDatabaseContainer -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" sqldockerdeploykit
+docker run --name myDatabaseContainer -d -p 127.0.0.1:1433:1433 -e MSSQL_SA_PASSWORD sqldockerdeploykit
 ```
 6. For SQL Server, `MSSQL_SA_PASSWORD` is the preferred password environment variable. `SA_PASSWORD` remains accepted as a backwards-compatible alias.
 7. For PostgreSQL, build with `providers/postgres/Dockerfile` and use `POSTGRES_PASSWORD` plus port `5432`.
