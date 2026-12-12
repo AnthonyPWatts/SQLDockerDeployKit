@@ -124,6 +124,33 @@ original `moviesdb` default. The bundled smoke queries are for MoviesDB only.
 See the [migration guide](docs/migration.md) for SQLBox and existing Docker
 users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
+## Existing databases
+
+Use `apply` to run trusted scripts with a local `sqlcmd` or `psql` installation.
+The default prints the target and file order without opening a connection.
+
+```powershell
+$target = @('--provider', 'postgres', '--server', 'localhost', '--port', '5432', '--database', 'inventory', '--user', 'developer')
+& $parcel apply ./changes @target
+# Supply PGPASSWORD through your secret manager before executing.
+& $parcel apply ./changes @target --execute
+```
+
+SQL Server uses `SQLCMDPASSWORD` with `--user`, or `--integrated` with the
+current identity and an appropriately configured SQL Server client.
+Use `--trust-server-certificate` only for a trusted development server with
+a self-signed certificate. The default users are `sa` and `postgres`.
+Use a dedicated account with only the required database permissions.
+
+Each file runs in a separate client session. An error stops subsequent
+files. Earlier changes can remain and running `apply` again repeats all
+files. Native clients can execute shell commands in scripts. Review the
+files and confirm the target before using `--execute`.
+
+For repeatable upgrades, [write paired up and down migrations](docs/migrations.md).
+`migrate` checks the recorded versions and `rollback` reverts one version.
+Both commands preview changes unless you pass `--execute`.
+
 ## Choose Your Path
 
 | If you need... | Start here | Result |

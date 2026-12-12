@@ -24,11 +24,14 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Build, extract and exercise the executable
         run: pwsh -File scripts/publish-cli.ps1
-      - name: Run an application database from the Linux archive
+      - name: Verify application databases and native clients with the Linux executable
         if: runner.os == 'Linux'
         run: |
           tar -xzf cli/bin/downloads/sqlparcel-linux-x64.tar.gz -C "$RUNNER_TEMP"
-          SQLPARCEL_EXE="$RUNNER_TEMP/sqlparcel" bash scripts/test-application.sh postgres
+          export SQLPARCEL_EXE="$RUNNER_TEMP/sqlparcel"
+          export SQLPARCEL_LINUX_CLI="$SQLPARCEL_EXE"
+          bash scripts/test-application.sh postgres
+          bash scripts/test-application.sh sqlserver
       - uses: actions/upload-artifact@v7
         with:
           name: sqlparcel-${{ runner.os }}-${{ runner.arch }}
