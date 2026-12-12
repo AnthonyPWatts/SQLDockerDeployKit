@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using SqlParcel;
 
@@ -16,6 +17,12 @@ const string usage = """
     Ports are private unless requested. Use --port 0 for an available loopback port.
     The default readiness timeout is 180 seconds. Reset and remove discard instance data.
     """;
+
+if (args is ["--version"])
+{
+    Console.WriteLine(typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion);
+    return 0;
+}
 
 if (args is [] or ["--help"] or ["-h"] or ["help"])
 {

@@ -12,16 +12,51 @@ Server 2022 and PostgreSQL 16 images with the directory workflow from SQLBox.
 
 ## Local development
 
-Use the .NET 10 SDK and Docker with Linux containers. From the repository
-root, pack and install the CLI into this checkout. The following example
-uses PowerShell 7. The resulting image runs anywhere Docker supports the
-selected database engine, without the CLI or .NET.
+Use Docker with Linux containers to build and run databases. The CLI can
+run as a standalone executable. The resulting database image does not
+require SQLParcel or .NET on the target machine.
+
+### Get the executable
+
+Choose a successful `main` run of [CLI downloads](https://github.com/AnthonyPWatts/SQLParcel/actions/workflows/executables.yml).
+Download the artefact for your OS and processor, extract the outer ZIP,
+verify the enclosed archive against its SHA-256 file, then unpack it.
+These are unsigned development builds. The workflow tests each executable
+on its native runner. The executable includes the .NET runtime, so use an
+updated build when the runtime receives fixes.
+
+```powershell
+# From the directory containing the archive and its checksum
+$file = 'sqlparcel-win-x64.zip'
+if ((Get-FileHash $file).Hash -ne (Get-Content "$file.sha256").Split(' ')[0]) { throw 'Checksum mismatch' }
+Expand-Archive $file -DestinationPath ./tools
+$parcel = './tools/sqlparcel.exe'
+& $parcel --version
+```
+
+On Linux use `sha256sum -c sqlparcel-linux-x64.tar.gz.sha256` and
+`tar -xzf sqlparcel-linux-x64.tar.gz`. On macOS use `shasum -a 256 -c`
+with the matching file. Run `./sqlparcel --help` after extracting.
+
+### Build from source
+
+With PowerShell 7 and the .NET 10 SDK, run `pwsh -File scripts/publish-cli.ps1`
+to create an archive in `cli/bin/downloads`. For .NET projects that prefer
+a tool installation, the same source can produce a smaller, runtime-dependent
+tool package. The following commands use only the locally built package.
 
 ```powershell
 dotnet pack cli -c Release -o ./cli/bin/packages
 dotnet tool install SqlParcel --source ./cli/bin/packages --tool-path ./cli/bin/tools
 $parcel = './cli/bin/tools/sqlparcel'
+```
 
+### Try MoviesDB
+
+From the repository root, use the path to your executable or local tool
+in `$parcel`. Use an absolute path if you extracted it elsewhere.
+
+```powershell
 & $parcel build ./src/SQLScripts --provider sqlserver --tag movies:dev
 $env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
 & $parcel start movies:dev --name movies-a --port 0
