@@ -8,13 +8,15 @@ const string usage = """
     sqlparcel build <directory> --provider sqlserver|postgres --tag <image:tag> [--database <name>]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
+    sqlparcel snapshot <instance> --database <name> --tag <image:tag> [--timeout <seconds>]
     sqlparcel remove <instance>
     sqlparcel apply|migrate|rollback <directory> --provider sqlserver|postgres --server <host> --database <name>
         [--port <port>] [--user <user> | --integrated] [--trust-server-certificate] [--execute]
     sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
     sqlparcel azure <image> --provider sqlserver|postgres --mode what-if|deploy --subscription <id> --resource-group <group> --name <container-group>
 
-    --database creates a database and runs every script there. Omit for existing demo scripts.
+    On build, --database creates a database and runs every script there. Omit for existing demo scripts.
+    Snapshot stores one database in a local image. Only use data you can safely share.
     apply lists scripts. migrate and rollback read database history. Only --execute writes changes.
     Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
     Ports are private unless requested. Use --port 0 for an available loopback port.
@@ -139,6 +141,14 @@ try
 
     int port = args[0] == "start" ? Number("--port", 0, 65535, -1) : -1;
     int timeout = args[0] == "remove" ? 0 : Number("--timeout", 1, 86400, 180);
+    if (args[0] == "snapshot")
+    {
+        var database = Required("--database");
+        var tag = Required("--tag");
+        CheckOptions();
+        await Snapshots.CreateAsync(name, database, tag, timeout);
+        return 0;
+    }
     CheckOptions();
 
     switch (args[0])

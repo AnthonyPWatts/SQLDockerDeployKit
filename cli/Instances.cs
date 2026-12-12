@@ -7,19 +7,19 @@ internal static class Instances
     private const string Owner = "io.sqlparcel.instance";
     private const string HostPort = "io.sqlparcel.port";
 
-    private sealed record Instance(string Id, string Image, int Port);
+    internal sealed record Instance(string Id, string Image, int Port, string Provider);
 
-    private static async Task<Instance> FindAsync(string name)
+    internal static async Task<Instance> FindAsync(string name)
     {
         // Docker accepts partial IDs as well as names. Check both the exact name and
         // the per-instance label, then use the immutable ID for destructive commands.
-        const string format = """{{.Id}}|{{.Name}}|{{.Image}}|{{index .Config.Labels "io.sqlparcel.instance"}}|{{index .Config.Labels "io.sqlparcel.port"}}""";
+        const string format = """{{.Id}}|{{.Name}}|{{.Image}}|{{index .Config.Labels "io.sqlparcel.instance"}}|{{index .Config.Labels "io.sqlparcel.port"}}|{{index .Config.Labels "io.sqlparcel.provider"}}""";
         var fields = (await Docker.RunAsync("container", "inspect", "--format", format, name)).Split('|');
-        if (fields.Length != 5 || fields[1] != "/" + name || fields[3] != name ||
+        if (fields.Length != 6 || fields[1] != "/" + name || fields[3] != name ||
             !int.TryParse(fields[4], CultureInfo.InvariantCulture, out var port) || port is < -1 or > 65535)
             throw new InvalidOperationException($"Refusing to modify {name}. It is not a SQLParcel instance.");
 
-        return new Instance(fields[0], fields[2], port);
+        return new Instance(fields[0], fields[2], port, fields[5]);
     }
 
     public static async Task RemoveAsync(string name)
@@ -85,7 +85,7 @@ internal static class Instances
 
     private static bool HasValue(string variable) => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable));
 
-    private static async Task WaitForReadyAsync(string id, string name, int timeout)
+    internal static async Task WaitForReadyAsync(string id, string name, int timeout)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
         var token = deadline.Token;

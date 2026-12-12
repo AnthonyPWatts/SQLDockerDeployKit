@@ -6,7 +6,14 @@ internal static class Docker
 {
     public static Task<string> RunAsync(params string[] arguments) => RunAsync(CancellationToken.None, arguments);
 
-    public static async Task<string> RunAsync(CancellationToken cancellationToken, params string[] arguments)
+    public static Task<string> RunAsync(CancellationToken cancellationToken, params string[] arguments) =>
+        InvokeAsync(cancellationToken, arguments);
+
+    public static Task<string> CreateVerifierAsync(string image, string variable) =>
+        InvokeAsync(CancellationToken.None, ["create", "--pull", "never", "--env", variable, image], variable);
+
+    private static async Task<string> InvokeAsync(CancellationToken cancellationToken, string[] arguments,
+        string? temporaryPasswordVariable = null)
     {
         var start = new ProcessStartInfo("docker")
         {
@@ -15,6 +22,8 @@ internal static class Docker
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+        if (temporaryPasswordVariable != null)
+            start.Environment[temporaryPasswordVariable] = "Sp1!" + Guid.NewGuid().ToString("N");
         foreach (var argument in arguments)
             start.ArgumentList.Add(argument);
 

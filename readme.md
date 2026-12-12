@@ -124,6 +124,35 @@ original `moviesdb` default. The bundled smoke queries are for MoviesDB only.
 See the [migration guide](docs/migration.md) for SQLBox and existing Docker
 users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
+### Save a database state
+
+If you have prepared a useful test case in a running SQLParcel instance,
+capture that single database in a new local image. For example, with the
+PostgreSQL image above and `POSTGRES_PASSWORD` set in your environment, run
+
+```powershell
+& $parcel start inventory:pg --name orders
+# Make the changes you want to reproduce in orders.
+& $parcel snapshot orders --database inventory --tag inventory:case-42
+& $parcel start inventory:case-42 --name replay --port 0
+& $parcel reset replay
+```
+
+Resetting `replay` returns it to the captured state. The source stays
+running. Use a new tag to keep earlier versions. SQLParcel only assigns
+the requested tag after restoring the backup into a fresh private container.
+`--timeout` controls how long to wait for that container to become ready.
+
+SQL Server uses a copy-only backup with checksums and a physical consistency
+check after restore. PostgreSQL uses a custom dump restored as `postgres`
+without original owners or grants. Both use the bundled provider image.
+Server logins, other databases and external files are outside the snapshot.
+
+**Use synthetic data.** The image and local Docker build cache can retain
+all data and secrets stored in the database. SQLParcel never pushes these
+images. Keep ordinary script builds as the default for reproducible fixtures.
+See the [startup measurements](docs/startup-comparison.md) for the trade-offs.
+
 ## Existing databases
 
 Use `apply` to run trusted scripts with a local `sqlcmd` or `psql` installation.
