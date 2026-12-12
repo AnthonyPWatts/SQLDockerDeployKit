@@ -52,10 +52,11 @@ files. The in-progress CLI added provider selection, a temporary Docker build
 context and an optional start. SQLParcel separates build and start so the same
 image can be used repeatedly. The two MoviesDB examples match `src/SQLScripts`.
 
-The prototype's direct ADO.NET builder, connection parameters and integrated
-authentication settings were unwired experiments. SQLParcel targets disposable
-containers. It delegates batches, execution and readiness to the existing
-provider images, which also work without .NET. The old Docker templates,
+The prototype's direct ADO.NET builder and integrated authentication settings
+were unwired experiments. To [run scripts against an existing database](../readme.md#existing-databases),
+SQLParcel uses `sqlcmd` or `psql`. SQL Server supports `--integrated`.
+The local Docker workflow delegates execution and readiness to the provider
+images, which also work without .NET. The old Docker templates,
 fixed sleeps, embedded passwords and machine-specific launch profile are
 unnecessary. Use the [local walkthrough](../readme.md#local-development)
 with your original script directory and supply credentials at runtime.

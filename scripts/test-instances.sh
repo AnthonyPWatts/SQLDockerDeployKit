@@ -5,19 +5,16 @@ export MSYS_NO_PATHCONV=1
 provider="${1:?Specify sqlserver, postgres or mysql}"
 case "$provider" in
     sqlserver)
-        source_dir=src/SQLScripts
         index_sql=$'USE MoviesDB;\nGO\nCREATE INDEX ix_parcel_title ON Movies(Title);\nGO'
         check_sql="SELECT CONCAT((SELECT COUNT(*) FROM Movies), ':', (SELECT COUNT(*) FROM Actors), ':', (SELECT COUNT(*) FROM MoviesActors), ':', (SELECT COUNT(*) FROM sys.indexes WHERE object_id=OBJECT_ID('Movies') AND name='ix_parcel_title'));"
         mutate="INSERT INTO Movies (Title, ReleaseYear) VALUES ('Private change', 2026);"
         ;;
     postgres)
-        source_dir=providers/postgres/scripts
         index_sql='CREATE INDEX ix_parcel_title ON movies(title);'
         check_sql="SELECT concat_ws(':', (SELECT count(*) FROM movies), (SELECT count(*) FROM actors), (SELECT count(*) FROM movie_actors), (SELECT count(*) FROM pg_indexes WHERE tablename='movies' AND indexname='ix_parcel_title'));"
         mutate="INSERT INTO movies (title, release_year) VALUES ('Private change', 2026);"
         ;;
     mysql)
-        source_dir=providers/mysql/scripts
         index_sql='CREATE INDEX ix_parcel_title ON movies(title);'
         check_sql="SELECT concat_ws(':', (SELECT count(*) FROM movies), (SELECT count(*) FROM actors), (SELECT count(*) FROM movie_actors), (SELECT count(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='movies' AND index_name='ix_parcel_title'));"
         mutate="INSERT INTO movies (title, release_year) VALUES ('Private change', 2026);"
@@ -80,12 +77,17 @@ assert_data() {
 }
 
 if command -v cygpath >/dev/null; then work=$(cygpath -m "$work"); fi
+source_dir="$work/Movies example"
+parcel init "$source_dir" --provider "$provider"
 scripts="$work/My SQL scripts"
 mkdir "$scripts"
 reject "No SQL scripts" build "$scripts" --provider "$provider" --tag "$image"
 # Create the last script first, and put invalid SQL outside the allowed input set.
 printf '%s\n' "$index_sql" > "$scripts/003 title index.SQL"
 cp "$source_dir"/*.sql "$scripts/"
+echo 'local changes' > "$source_dir/002_seed_data.sql"
+reject 'Choose a new directory' init "$source_dir" --provider "$provider"
+grep -Fxq 'local changes' "$source_dir/002_seed_data.sql"
 mkdir "$scripts/ignored"
 echo 'invalid SQL' > "$scripts/ignored/004.sql"
 echo 'invalid SQL' > "$scripts/notes.txt"

@@ -1,12 +1,13 @@
 # MySQL 8.4 for local development
 
-Build from the repository root with Docker in Linux container mode.
-For a directory of your own MySQL scripts, replace the sample path and use
+Use Docker in Linux container mode and put the SQLParcel executable on your path.
+For your own MySQL scripts, skip `init`, replace the sample path and use
 `--database inventory` to change the default database name.
 
 ```powershell
 $env:MYSQL_ROOT_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
-sqlparcel build ./providers/mysql/scripts --provider mysql --tag movies:mysql
+sqlparcel init ./movie-scripts-mysql --provider mysql
+sqlparcel build ./movie-scripts-mysql --provider mysql --tag movies:mysql
 sqlparcel start movies:mysql --name movies-mysql --port 0
 ```
 
@@ -19,7 +20,7 @@ docker exec -it movies-mysql mysql -u root -p moviesdb
 
 Use `sqlparcel reset movies-mysql` for fresh data, then
 `sqlparcel remove movies-mysql` to discard the instance and anonymous volume.
-To test the same image directly with Docker, run these commands in Bash.
+To test the same image directly with Docker, run these commands from the repository root in Bash.
 
 ```bash
 docker build -f providers/mysql/Dockerfile -t movies:mysql .
