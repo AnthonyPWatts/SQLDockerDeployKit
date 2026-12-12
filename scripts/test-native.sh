@@ -40,3 +40,39 @@ else
     reject 'SQL Server options' apply broken --integrated
 fi
 echo "$provider native script application passed."
+
+mkdir migrations
+echo 'CREATE TABLE shipments (id int PRIMARY KEY);' > migrations/001_table.up.sql
+echo 'DROP TABLE shipments;' > migrations/001_table.down.sql
+echo 'INSERT INTO shipments VALUES (101);' > migrations/002_seed.up.sql
+echo 'DELETE FROM shipments WHERE id = 101;' > migrations/002_seed.down.sql
+if [ "$provider" = sqlserver ]; then echo GO >> migrations/001_table.up.sql; fi
+reject 'rollback scripts' apply migrations --execute
+parcel migrate migrations
+parcel migrate migrations --execute
+parcel migrate migrations --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 1
+parcel rollback migrations
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 1
+
+cp migrations/002_seed.down.sql original
+echo '-- edited' >> migrations/002_seed.down.sql
+reject 'history differs' rollback migrations --execute
+mv original migrations/002_seed.down.sql
+parcel rollback migrations --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 0
+parcel migrate migrations --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 1
+
+# A later failing statement must leave neither the row nor a history entry.
+echo 'INSERT INTO shipments VALUES (102);' > migrations/003_bad.up.sql
+reject 'Missing migration pair' migrate migrations --execute
+echo 'DELETE FROM shipments WHERE id = 102;' > migrations/003_bad.down.sql
+if [ "$provider" = sqlserver ]; then echo GO >> migrations/003_bad.up.sql; fi
+echo 'INSERT INTO shipments VALUES (101);' >> migrations/003_bad.up.sql
+reject '003_bad' migrate migrations --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 1
+echo 'INSERT INTO shipments VALUES (102);' > migrations/003_bad.up.sql
+parcel migrate migrations --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 2
+echo "$provider migration integrity and rollback passed."

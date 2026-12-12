@@ -2,7 +2,7 @@ namespace SqlParcel;
 
 internal static class Scripts
 {
-    public static FileInfo[] ReadDirectory(string directory)
+    public static FileInfo[] ReadDirectory(string directory, bool migrations = false)
     {
         if (!Directory.Exists(directory))
             throw new ArgumentException($"SQL directory not found: {directory}");
@@ -15,8 +15,12 @@ internal static class Scripts
             throw new ArgumentException($"No SQL scripts found in {directory}.");
 
         foreach (var script in scripts)
+        {
             if (script.Attributes.HasFlag(FileAttributes.ReparsePoint))
                 throw new ArgumentException($"Refusing linked script: {script.Name}");
+            if (!migrations && script.Name.EndsWith(".down.sql", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("This directory includes rollback scripts. Use migrate or rollback.");
+        }
 
         return scripts;
     }

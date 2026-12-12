@@ -9,12 +9,13 @@ const string usage = """
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel remove <instance>
-    sqlparcel apply <directory> --provider sqlserver|postgres --server <host> --database <name>
+    sqlparcel apply|migrate|rollback <directory> --provider sqlserver|postgres --server <host> --database <name>
         [--port <port>] [--user <user> | --integrated] [--trust-server-certificate] [--execute]
     sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
     sqlparcel azure <image> --provider sqlserver|postgres --mode what-if|deploy --subscription <id> --resource-group <group> --name <container-group>
 
     --database creates a database and runs every script there. Omit for existing demo scripts.
+    apply lists scripts. migrate and rollback read database history. Only --execute writes changes.
     Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
     Ports are private unless requested. Use --port 0 for an available loopback port.
     The default readiness timeout is 180 seconds. Reset and remove discard instance data.
@@ -81,7 +82,7 @@ try
         _ => throw new ArgumentException("Choose sqlserver or postgres.")
     };
 
-    if (args[0] == "apply")
+    if (args[0] is "apply" or "migrate" or "rollback")
     {
         var provider = Provider();
         var server = Required("--server");
@@ -93,7 +94,10 @@ try
         var execute = options.Remove("--execute");
         CheckOptions();
         var client = new DatabaseClient(provider, server, serverPort, database, user, integrated, trustCertificate);
-        await client.ApplyAsync(args[1], execute);
+        if (args[0] == "apply")
+            await client.ApplyAsync(args[1], execute);
+        else
+            await Migrations.RunAsync(client, args[1], args[0] == "rollback", execute);
         return 0;
     }
 

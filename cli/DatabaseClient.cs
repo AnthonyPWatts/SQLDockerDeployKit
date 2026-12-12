@@ -28,7 +28,7 @@ internal sealed class DatabaseClient
         if (provider == "sqlserver")
         {
             executable = "sqlcmd";
-            arguments.AddRange(["-b", "-S", $"tcp:{server},{portText}", "-d", database, "-h", "-1", "-W", "-w", "4096"]);
+            arguments.AddRange(["-b", "-S", $"tcp:{server},{portText}", "-d", database, "-h", "-1", "-W", "-w", "4096", "-f", "65001"]);
             if (trustCertificate)
                 arguments.Add("-C");
             if (integrated)
