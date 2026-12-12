@@ -62,13 +62,23 @@ in `$parcel`. Use an absolute path if you extracted it elsewhere.
 $env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
 & $parcel start movies:dev --name movies-a --port 0
 & $parcel start movies:dev --name movies-b --port 0
+& $parcel list
 docker exec movies-a bash -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
 ```
 
+The smoke query returns five movies, five actors and five links.
 Each start prints its own loopback port when ready. Connect to
 `127.0.0.1,<port>` as `sa` with the password in `$env:MSSQL_SA_PASSWORD`.
-The query returns five movies, five actors and five links. Make a change
-in `movies-a`, then recreate just that instance from its original image.
+Use `list` to find it again after a reset. For automation, `list --json`
+returns each managed instance's name, provider, state, health, image ID and
+endpoint. The endpoint is null when no port is bound.
+
+```powershell
+$instances = & $parcel list --json | ConvertFrom-Json
+($instances | Where-Object name -eq 'movies-a').endpoint
+```
+
+Make a change in `movies-a`, then recreate just that instance from its original image.
 
 ```powershell
 & $parcel reset movies-a

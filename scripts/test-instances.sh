@@ -105,6 +105,7 @@ second_id=$(docker inspect -f '{{.Id}}' "$second")
 test "$(docker inspect -f '{{.Image}}' "$first")" = "$(docker inspect -f '{{.Image}}' "$second")"
 assert_data "$first" 5:5:5:1
 assert_data "$second" 5:5:5:1
+parcel list --json | pwsh -NoProfile -File scripts/test-list.ps1 "$first" "$second" "$other" "$provider"
 query "$first" "$mutate"
 assert_data "$first" 6:5:5:1
 assert_data "$second" 5:5:5:1
