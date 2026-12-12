@@ -20,16 +20,25 @@ try {
         -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
         -p:DebugType=None --artifacts-path "$($work.FullName)/build" -o $publish
     if ($LASTEXITCODE) { throw "Failed to publish $rid" }
+    $files = @($executable, 'README.md', 'DOTNET-LICENSE.TXT', 'DOTNET-THIRD-PARTY-NOTICES.TXT')
+    Copy-Item -LiteralPath "$PSScriptRoot/../docs/cli-quick-start.md" -Destination "$publish/README.md"
     if ($IsWindows) {
-        Compress-Archive -LiteralPath "$publish/$executable" -DestinationPath $archive
+        $paths = $files | ForEach-Object { Join-Path $publish $_ }
+        Compress-Archive -LiteralPath $paths -DestinationPath $archive
         Expand-Archive -LiteralPath $archive -DestinationPath $verify
     } else {
-        tar -czf $archive -C $publish $executable
+        tar -czf $archive -C $publish @files
         if ($LASTEXITCODE) { throw 'Archive creation failed' }
         tar -xzf $archive -C $verify
         if ($LASTEXITCODE) { throw 'Extraction failed' }
     }
 
+    foreach ($file in $files) {
+        if ((Get-Item -LiteralPath "$verify/$file").Length -eq 0 -or
+            (Get-FileHash -LiteralPath "$verify/$file").Hash -ne (Get-FileHash -LiteralPath "$publish/$file").Hash) {
+            throw "Missing or corrupt archive member $file"
+        }
+    }
     # The embedded ARM template must still work after trimming and extraction.
     $version = & "$verify/$executable" --version
     if ($LASTEXITCODE -or !$version) { throw 'Missing version' }

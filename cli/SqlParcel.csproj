@@ -2,14 +2,19 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview.1</VersionSuffix>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>sqlparcel</ToolCommandName>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/AnthonyPWatts/SQLParcel</RepositoryUrl>
     <Description>Build and run disposable SQL Server, PostgreSQL and MySQL databases from SQL scripts.</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="../docs/cli-quick-start.md" Pack="true" PackagePath="README.md" />
     <EmbeddedResource Include="../src/azure-resource-manager-template.json" LogicalName="azure.json" />
     <EmbeddedResource Include="../src/main.tf" LogicalName="terraform/main.tf" />
     <EmbeddedResource Include="../src/.terraform.lock.hcl" LogicalName="terraform/.terraform.lock.hcl" />
@@ -31,4 +36,12 @@
     <EmbeddedResource Include="../providers/mysql/scripts/001_create_tables.sql;../providers/mysql/scripts/002_seed_data.sql"
                       LogicalName="examples/mysql/%(Filename)%(Extension)" />
   </ItemGroup>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true' and '$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <_DotNetRuntime Include="@(ResolvedRuntimePack)"
+                      Condition="'%(ResolvedRuntimePack.Identity)' == 'Microsoft.NETCore.App.Runtime.$(RuntimeIdentifier)'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DotNetRuntime->'%(PackageDirectory)/LICENSE.TXT')" DestinationFiles="$(PublishDir)/DOTNET-LICENSE.TXT" />
+    <Copy SourceFiles="@(_DotNetRuntime->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" DestinationFiles="$(PublishDir)/DOTNET-THIRD-PARTY-NOTICES.TXT" />
+  </Target>
 </Project>
