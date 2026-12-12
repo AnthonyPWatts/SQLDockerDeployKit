@@ -22,11 +22,14 @@ The provider currently uses SQL Server 2022 through
 
 ## Run the Published Image
 
-The published SQL Server image is built from the legacy `src/Dockerfile` path:
+The published SQL Server image is built from the legacy `src/Dockerfile` path.
+Set `MSSQL_SA_PASSWORD` in the calling shell before running the examples.
+The [Docker walkthrough](../../readme.md#option-1---quick-start-with-docker)
+shows how to generate a temporary password.
 
 ```shell
 docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
-docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqlparcel/database-container:main
+docker run --name sqldockerdeploykit-sqlserver -d -p 127.0.0.1:1433:1433 -e MSSQL_SA_PASSWORD ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
 ## Build the Provider-Layout Image
@@ -37,7 +40,7 @@ published to GHCR:
 
 ```shell
 docker build -t sqldockerdeploykit-sqlserver-provider -f providers/sqlserver/Dockerfile .
-docker run --name sqldockerdeploykit-sqlserver-provider -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" sqldockerdeploykit-sqlserver-provider
+docker run --name sqldockerdeploykit-sqlserver-provider -d -p 127.0.0.1:1433:1433 -e MSSQL_SA_PASSWORD sqldockerdeploykit-sqlserver-provider
 ```
 
 ## Smoke Query
@@ -45,7 +48,7 @@ docker run --name sqldockerdeploykit-sqlserver-provider -d -p 1433:1433 -e "MSSQ
 Run the smoke query from inside the published container:
 
 ```shell
-docker exec sqldockerdeploykit-sqlserver bash -lc 'sqlcmd -C -S localhost -U SA -P "YourStrong!Passw0rd" -i /tmp/app/provider/smoke-query.sql'
+docker exec sqldockerdeploykit-sqlserver bash -lc 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -b -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
 ```
 
 For the provider-layout container, replace the container name with
