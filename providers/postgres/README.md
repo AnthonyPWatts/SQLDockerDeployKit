@@ -67,7 +67,7 @@ parameter is mapped to `POSTGRES_PASSWORD`.
 
 ## Readiness
 
-- the image includes a Docker `HEALTHCHECK` using `pg_isready`;
+- the Docker `HEALTHCHECK` uses `pg_isready` over TCP so the temporary socket-only server cannot signal readiness.
 - the official PostgreSQL entrypoint runs bootstrap scripts before the server is ready for normal use.
 
 PostgreSQL only runs files in `/docker-entrypoint-initdb.d` when the data
@@ -83,5 +83,5 @@ bash scripts/smoke-test-provider.sh postgres sqldockerdeploykit-postgres
 ## Cleanup
 
 ```shell
-docker rm -f sqldockerdeploykit-postgres
+docker rm -fv sqldockerdeploykit-postgres
 ```

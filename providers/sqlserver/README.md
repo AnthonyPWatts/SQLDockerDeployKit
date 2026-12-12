@@ -65,7 +65,7 @@ For the provider-layout container, replace the container name with
 - `src/entrypoint.sh` starts SQL Server, waits for `SELECT 1`, and fails the container if SQL Server exits early or does not become ready.
 - `SQL_READY_TIMEOUT_SECONDS` and `SQL_READY_POLL_SECONDS` can adjust that startup wait.
 - the bootstrap scripts run on container start. The included demo scripts are intended for fresh containers; use idempotent scripts or add a first-run guard before combining this path with persistent storage.
-- `providers/sqlserver/Dockerfile` adds a Docker `HEALTHCHECK` using `sqlcmd`; the legacy published `src/Dockerfile` relies on the entrypoint readiness check and CI smoke test.
+- Both Dockerfiles use a `sqlcmd` health check that requires the bootstrap scripts to have finished successfully.
 
 Run the CI-style smoke helper against a locally built image:
 

@@ -1,7 +1,9 @@
 # Database Provider Model
 
-SQLDockerDeployKit standardises a database container lifecycle. It does not try
-to hide database dialect differences behind generic SQL.
+SQLParcel builds the same provider images from the [CLI](../readme.md#local-development)
+or directly with Docker. The CLI embeds the provider Dockerfiles, smoke queries
+and SQL Server entrypoint. It stages the selected scripts with numeric prefixes
+to preserve ordinal filename order across operating systems and database locales.
 
 ## Provider Picker
 
@@ -68,10 +70,9 @@ The SQL Server bootstrap path runs on container start. The included demo scripts
 are intended for fresh containers; use idempotent scripts or add a first-run
 guard before combining this path with persistent storage.
 
-The `providers/sqlserver/Dockerfile` path also adds a Docker `HEALTHCHECK`
-against `SELECT 1`. The legacy published `src/Dockerfile` path relies on the
-entrypoint readiness check and CI smoke test rather than an image-level
-healthcheck.
+Both SQL Server Dockerfiles use the same entrypoint and health probe. The
+probe requires a completion marker from the current start and a successful
+`SELECT 1`. An early connection while scripts are running cannot signal readiness.
 
 ## PostgreSQL Baseline
 
@@ -81,7 +82,8 @@ and `POSTGRES_USER` is set to `postgres`; callers must provide
 
 Bootstrap files are copied into `/docker-entrypoint-initdb.d`, so the official
 PostgreSQL entrypoint runs them only when the data directory is first
-initialised. The image includes a Docker `HEALTHCHECK` using `pg_isready`.
+initialised. The Docker `HEALTHCHECK` uses `pg_isready` over TCP to exclude
+the temporary socket-only server used during initialisation.
 
 ## Cloud Deployment Templates
 
@@ -146,6 +148,23 @@ bash scripts/smoke-test-provider.sh postgres sqldockerdeploykit-postgres
 
 The helper accepts `SQLDDK_SMOKE_PASSWORD`, `SQLDDK_SMOKE_TIMEOUT_SECONDS`, and
 `SQLDDK_SMOKE_POLL_SECONDS` environment variables when defaults are unsuitable.
+
+The CI isolation tests also start two instances of one CLI-built image, check
+the index and rows, mutate one database, reset it and verify its neighbour.
+Run from the repository root with the .NET 10 SDK, Bash, OpenSSL and Docker.
+
+```sh
+dotnet build cli -c Release
+bash scripts/test-instances.sh sqlserver
+bash scripts/test-instances.sh postgres
+```
+
+Validate the ARM bindings with `pwsh -File scripts/test-arm.ps1`. From `src`,
+run `terraform init -backend=false`, `terraform validate` and `terraform test`.
+The test plans use mock providers and do not require Azure credentials.
+
+See the [startup comparison](startup-comparison.md) for the separate local
+experiment with SQL Server backups and PostgreSQL dumps.
 
 ## Adding Another Provider
 
