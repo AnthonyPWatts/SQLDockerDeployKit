@@ -53,6 +53,7 @@ jobs:
         run: |
           dotnet build cli -c Release
           bash scripts/test-instances.sh "${{ matrix.provider }}"
+          bash scripts/test-application.sh "${{ matrix.provider }}"
 
   templates:
     name: Validate Azure templates

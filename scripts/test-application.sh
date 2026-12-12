@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# From the repository root after dotnet build cli -c Release.
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+provider="${1:?Specify sqlserver or postgres}"
+work=$(mktemp -d)
+if command -v cygpath >/dev/null; then work=$(cygpath -m "$work"); fi
+name="sqlparcel-app-$provider-$$-$RANDOM"
+image="$name:dev"
+export MSSQL_SA_PASSWORD="Sp1!$(openssl rand -hex 16)"
+export POSTGRES_PASSWORD="$MSSQL_SA_PASSWORD"
+
+parcel() { dotnet cli/bin/Release/net10.0/SqlParcel.dll "$@"; }
+cleanup() {
+    parcel remove "$name" >/dev/null 2>&1 || true
+    docker image rm "$image" >/dev/null 2>&1 || true
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+
+query() {
+    if [ "$provider" = sqlserver ]; then
+        SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" docker exec -e SQLCMDPASSWORD "$name" \
+            sqlcmd -b -C -U SA -S localhost -d inventory -h -1 -W -Q "SET NOCOUNT ON; $1" | tr -d '\r'
+    else
+        docker exec "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d inventory -Atq -c "$1" | tr -d '\r'
+    fi
+}
+
+mkdir "$work/Order processing"
+echo 'CREATE TABLE stock (sku int PRIMARY KEY, units int NOT NULL);' > "$work/Order processing/001.sql"
+echo 'INSERT INTO stock VALUES (1, 20), (2, 7);' > "$work/Order processing/002.sql"
+if parcel build "$work/Order processing" --provider "$provider" --database 'bad;name' --tag "$image"; then
+    echo "Invalid database accepted" >&2
+    exit 1
+fi
+parcel build "$work/Order processing" --provider "$provider" --database inventory --tag "$image"
+parcel start "$image" --name "$name"
+test "$(query 'SELECT SUM(units) FROM stock;')" = 27
+query 'UPDATE stock SET units = 0 WHERE sku = 1;'
+test "$(query 'SELECT SUM(units) FROM stock;')" = 7
+parcel reset "$name"
+test "$(query 'SELECT SUM(units) FROM stock;')" = 27
+echo "$provider application database passed."

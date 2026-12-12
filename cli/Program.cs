@@ -4,11 +4,12 @@ using System.Text.RegularExpressions;
 using SqlParcel;
 
 const string usage = """
-    sqlparcel build <directory> --provider sqlserver|postgres --tag <image:tag>
+    sqlparcel build <directory> --provider sqlserver|postgres --tag <image:tag> [--database <name>]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel remove <instance>
 
+    --database creates a database and runs every script there. Omit for existing demo scripts.
     Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
     Ports are private unless requested. Use --port 0 for an available loopback port.
     The default readiness timeout is 180 seconds. Reset and remove discard instance data.
@@ -63,8 +64,9 @@ try
             _ => throw new ArgumentException("Choose sqlserver or postgres.")
         };
         var tag = Required("--tag");
+        options.Remove("--database", out var database);
         CheckOptions();
-        await ImageBuilder.BuildAsync(args[1], provider, tag);
+        await ImageBuilder.BuildAsync(args[1], provider, tag, database);
         return 0;
     }
 

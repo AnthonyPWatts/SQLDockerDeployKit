@@ -55,7 +55,7 @@ docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldocker
 - Replace the example directory with a quoted path such as `"./my SQL"`.
   Top-level `.sql` files run in ordinal filename order. Use zero-padded
   names such as `001_schema.sql`, `002_seed.sql` and `003_indexes.sql`.
-  SQL Server supports `GO` via `sqlcmd`. PostgreSQL uses `psql` in `moviesdb`.
+  SQL Server supports `GO` via `sqlcmd`. PostgreSQL uses `psql`.
   Each file gets a new connection. Include `USE` or `\connect` as needed.
 - Use trusted SQL only. The scripts become part of the image. Keep credentials
   and private data out of scripts you share. Supply the provider password in
@@ -68,6 +68,23 @@ docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldocker
   volumes.** Reset uses the original image ID even if the tag moves. After
   rebuilding, use remove and start to adopt the new image. A failed start
   removes its incomplete instance. Existing unmanaged containers are refused.
+
+### Use your own database
+
+If your scripts start with schema and seed data, have SQLParcel create the
+database before running them. The name travels with the image, including
+when started directly with Docker or reset on another machine.
+
+```powershell
+& $parcel build "./Order processing" --provider sqlserver --database inventory --tag inventory:dev
+& $parcel build "./Order processing" --provider postgres --database inventory --tag inventory:pg
+```
+
+Use the SQL dialect of the selected engine. Names can contain up to 63 ASCII
+letters, digits and underscores, beginning with a letter or underscore.
+Use lower case for PostgreSQL to avoid quoted identifiers. Omit `--database`
+for scripts that create their own SQL Server database or rely on PostgreSQL's
+original `moviesdb` default. The bundled smoke queries are for MoviesDB only.
 
 See the [migration guide](docs/migration.md) for SQLBox and existing Docker
 users, and the [provider guide](docs/providers.md) for startup and CI checks.

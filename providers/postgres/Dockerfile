@@ -1,6 +1,7 @@
 FROM postgres:16
 
-ENV POSTGRES_DB=moviesdb
+ARG SQLPARCEL_DATABASE=moviesdb
+ENV POSTGRES_DB=${SQLPARCEL_DATABASE}
 ENV POSTGRES_USER=postgres
 LABEL io.sqlparcel.provider="postgres"
 
