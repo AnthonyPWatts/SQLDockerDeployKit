@@ -57,9 +57,6 @@ internal static class ImageBuilder
     {
         var target = Path.Combine(context.FullName, path);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        using var source = typeof(ImageBuilder).Assembly.GetManifestResourceStream(path)
-            ?? throw new InvalidOperationException($"Missing provider file: {path}");
-        using var file = File.Create(target);
-        source.CopyTo(file);
+        ProjectFiles.Extract(path, target);
     }
 }

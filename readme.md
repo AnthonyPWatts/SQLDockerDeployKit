@@ -365,20 +365,29 @@ the SQL content before making an image public. SQLParcel does not push local
 images. Set `databaseImage` in ARM or `database_image` in Terraform to a full
 reference with a tag or digest and select the matching database provider.
 
-The CLI can generate an ARM template or Terraform inputs offline. Both leave
-the password out and refuse to overwrite an existing file. Replace the
-example reference with your published image.
+The CLI can generate an ARM template or a complete Terraform project offline.
+Both leave the password out and refuse to overwrite an existing destination.
+Replace the example reference with your published image.
 
 ```powershell
 $image = 'registry.example.org/team/inventory:1.0'
 & $parcel azure $image --provider postgres --output inventory.json
-& $parcel azure $image --provider postgres --format tfvars --output inventory.tfvars.json
+& $parcel azure $image --provider postgres --format terraform --database inventory --output ./inventory-azure
+terraform -chdir=inventory-azure init -lockfile=readonly
+terraform -chdir=inventory-azure validate
 ```
 
-Use the exported variables with the Terraform configuration in `src` and
-`terraform plan -var-file=../inventory.tfvars.json`. Set `database_name` if
-you want the connection output to include your application's database name.
-This setting does not change the scripts or create a database.
+The generated directory includes `main.tf`, `.terraform.lock.hcl`,
+`terraform.tfvars.json` and a local `.gitignore`. Terraform downloads the
+locked providers during `init`. Follow the [Terraform steps](#option-3---quick-deploy-with-terraform)
+for sign-in and planning. Use the generated directory in place of `src`.
+Check the public network settings and resource names before applying a plan.
+Keep Terraform state and saved plans private. They can contain passwords.
+
+For an existing checkout, use `--format tfvars --output inventory.tfvars.json`
+and run `terraform plan -var-file=../inventory.tfvars.json` in `src`.
+In both Terraform formats, `--database` sets the connection output only.
+The image determines which database is created.
 
 For a live preview, sign in with Azure CLI and select an existing resource
 group. The following command calls Azure's what-if API. Azure CLI prompts

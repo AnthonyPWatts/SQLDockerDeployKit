@@ -9,18 +9,39 @@ internal static class Azure
 {
     private const string ImagePattern = @"\A([a-z0-9][a-z0-9.-]*(:[0-9]+)?/)?([a-z0-9][a-z0-9._-]*/)*[a-z0-9][a-z0-9._-]*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[a-f0-9]{64})\z";
 
-    public static void Write(string image, string provider, string format, string output, string? container = null)
+    public static void Write(string image, string provider, string format, string output, string? container = null,
+        string? database = null)
     {
         if (!Regex.IsMatch(image, ImagePattern, RegexOptions.NonBacktracking))
             throw new ArgumentException("Specify a public image with a tag or sha256 digest, without credentials or a URL scheme.");
 
         JsonObject document;
-        if (format == "tfvars")
+        if (format is "tfvars" or "terraform")
         {
             document = new JsonObject { ["database_image"] = image, ["database_provider"] = provider };
+            if (database != null)
+            {
+                DatabaseName.Validate(database, provider);
+                document["database_name"] = database;
+            }
+            if (format == "terraform")
+            {
+                ProjectFiles.CreateDirectory(output, staging =>
+                {
+                    foreach (var file in new[] { "main.tf", ".terraform.lock.hcl" })
+                        ProjectFiles.Extract($"terraform/{file}", Path.Combine(staging, file));
+                    WriteJson(Path.Combine(staging, "terraform.tfvars.json"), document);
+                    File.WriteAllText(Path.Combine(staging, ".gitignore"),
+                        ".terraform/\n*.tfstate\n*.tfstate.*\n*.tfplan\n*.tfvars\n*.tfvars.json\ncrash*.log\n");
+                });
+                Console.WriteLine($"Created a Terraform project in {Path.GetFullPath(output)}. Review the public endpoint before deploying.");
+                return;
+            }
         }
         else if (format == "arm")
         {
+            if (database != null)
+                throw new ArgumentException("--database is only used in Terraform connection outputs.");
             using var source = typeof(Azure).Assembly.GetManifestResourceStream("azure.json")
                 ?? throw new InvalidOperationException("Missing ARM template.");
             document = JsonNode.Parse(source)!.AsObject();
@@ -32,9 +53,14 @@ internal static class Azure
         }
         else
         {
-            throw new ArgumentException("Choose arm or tfvars.");
+            throw new ArgumentException("Choose arm, tfvars or terraform.");
         }
 
+        WriteJson(output, document);
+    }
+
+    private static void WriteJson(string output, JsonObject document)
+    {
         using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
         using var writer = new Utf8JsonWriter(file, new JsonWriterOptions { Indented = true });
         document.WriteTo(writer);

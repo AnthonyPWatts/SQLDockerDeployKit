@@ -39,6 +39,12 @@ try {
         throw 'Extracted executable did not produce the expected template'
     }
 
+    $project = Join-Path $verify 'terraform'
+    & "$verify/$executable" azure example.org/team/inventory:v1 --provider postgres --format terraform --output $project
+    if ($LASTEXITCODE -or !(Test-Path "$project/main.tf") -or !(Test-Path "$project/.terraform.lock.hcl")) {
+        throw 'Missing Terraform project in extracted executable'
+    }
+
     $examples = @{
         sqlserver = 'src/SQLScripts'
         postgres = 'providers/postgres/scripts'
