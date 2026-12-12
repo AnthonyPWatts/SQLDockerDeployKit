@@ -4,12 +4,10 @@ internal static class Snapshots
 {
     public static async Task CreateAsync(string name, string database, string tag, int timeout)
     {
-        var source = await Instances.FindAsync(name);
+        var source = await Instances.FindHealthyAsync(name);
         if (source.Provider is not ("sqlserver" or "postgres"))
             throw new ArgumentException($"Snapshots are unavailable for {source.Provider}.");
         DatabaseName.Validate(database, source.Provider);
-        if (await Docker.RunAsync("inspect", "--format", "{{.State.Health.Status}}", source.Id) != "healthy")
-            throw new InvalidOperationException("Wait for the source to be healthy before taking a snapshot.");
 
         var context = Directory.CreateTempSubdirectory("sqlparcel-snapshot-");
         var candidate = $"sqlparcel-verify:{Guid.NewGuid():N}";

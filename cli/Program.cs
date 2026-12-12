@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using SqlParcel;
 
 const string usage = """
@@ -12,6 +11,7 @@ const string usage = """
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel snapshot <instance> --database <name> --tag <image:tag> [--timeout <seconds>]
     sqlparcel remove <instance>
+    sqlparcel apply|migrate|rollback <directory> --instance <name> --database <name> [--execute]
     sqlparcel apply|migrate|rollback <directory> --provider sqlserver|postgres --server <host> --database <name>
         [--port <port>] [--user <user> | --integrated] [--trust-server-certificate] [--execute]
     sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
@@ -97,16 +97,28 @@ try
 
     if (args[0] is "apply" or "migrate" or "rollback")
     {
-        var provider = Provider();
-        var server = Required("--server");
         var database = Required("--database");
-        var serverPort = Number("--port", 1, 65535, provider == "sqlserver" ? 1433 : 5432);
-        options.Remove("--user", out var user);
-        var integrated = options.Remove("--integrated");
-        var trustCertificate = options.Remove("--trust-server-certificate");
         var execute = options.Remove("--execute");
-        CheckOptions();
-        var client = new DatabaseClient(provider, server, serverPort, database, user, integrated, trustCertificate);
+        DatabaseClient client;
+        if (options.Remove("--instance", out var instanceName))
+        {
+            CheckOptions();
+            var instance = await Instances.FindHealthyAsync(instanceName);
+            if (instance.Provider == "mysql" && args[0] != "apply")
+                throw new ArgumentException("MySQL instances support apply only. Transactional migrations require SQL Server or PostgreSQL.");
+            client = new DatabaseClient(instanceName, instance, database);
+        }
+        else
+        {
+            var provider = Provider();
+            var server = Required("--server");
+            var serverPort = Number("--port", 1, 65535, provider == "sqlserver" ? 1433 : 5432);
+            options.Remove("--user", out var user);
+            var integrated = options.Remove("--integrated");
+            var trustCertificate = options.Remove("--trust-server-certificate");
+            CheckOptions();
+            client = new DatabaseClient(provider, server, serverPort, database, user, integrated, trustCertificate);
+        }
         if (args[0] == "apply")
             await client.ApplyAsync(args[1], execute);
         else
@@ -155,8 +167,7 @@ try
     }
 
     var name = args[0] == "start" ? Required("--name") : args[1];
-    if (!Regex.IsMatch(name, @"\A[a-zA-Z0-9][a-zA-Z0-9_.-]+\z"))
-        throw new ArgumentException("Use a Docker container name with at least two characters.");
+    Instances.ValidateName(name);
 
     int port = args[0] == "start" ? Number("--port", 0, 65535, -1) : -1;
     int timeout = args[0] == "remove" ? 0 : Number("--timeout", 1, 86400, 180);

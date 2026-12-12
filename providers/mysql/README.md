@@ -37,8 +37,10 @@ in the same file. Readiness requires an authenticated TCP query on port 3306
 after the temporary socket-only server has stopped. The root password is
 supplied at runtime. Keep it private and use disposable credentials.
 
-Local builds, start, reset and remove are covered. Use SQL Server or
-PostgreSQL for snapshots, existing database commands and Azure.
+Use `sqlparcel apply ./changes --instance movies-mysql --database moviesdb`
+to preview ordered changes. Add `--execute` to run them with the built-in
+client. Use SQL Server or PostgreSQL for transactional migrations, host
+client commands, snapshots and Azure.
 
 ## Distribution
 
