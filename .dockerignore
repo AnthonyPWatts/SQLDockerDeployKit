@@ -1,6 +1,13 @@
 .git
 .github
 .vs
+**/.vs
+**/bin
+**/obj
+**/.env*
+**/*.tfvars
+**/*.bak
+**/*.dump
 
 docs
 project-docs

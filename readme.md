@@ -1,20 +1,76 @@
-# SQLDockerDeployKit
+# SQLParcel
 
 [![Docker CI/CD](https://github.com/AnthonyPWatts/SQLDockerDeployKit/actions/workflows/docker_ci_cd.yml/badge.svg)](https://github.com/AnthonyPWatts/SQLDockerDeployKit/actions/workflows/docker_ci_cd.yml)
 ![SQL Server 2022](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
 [![Licence: Public Domain](https://img.shields.io/badge/licence-public%20domain-brightgreen.svg)](#licence)
 
-Smoke-tested database containers for repeatable local, demo, training, and
-Azure Container Instances environments. SQL Server 2022 is the default provider
-for continuity with the original project; PostgreSQL is available through the
-provider layout for teams that need a second engine.
+Build a Docker image from a directory of SQL scripts, then start as many
+independent development databases as you need. Reset one after a test and
+keep working in the others. SQLParcel combines SQLDockerDeployKit's SQL
+Server 2022 and PostgreSQL 16 images with the directory workflow from SQLBox.
 
-The kit standardises the container lifecycle: build an image, start a database,
-run bootstrap scripts, wait for readiness, and prove the Movies demo data is
-queryable. It does not pretend SQL dialects are portable. Provider-specific SQL,
-credentials, ports, readiness checks, and smoke queries are documented in
-[docs/providers.md](docs/providers.md).
+## Local development
+
+Use the .NET 10 SDK and Docker with Linux containers. From the repository
+root, pack and install the CLI into this checkout. The following example
+uses PowerShell 7. The resulting image runs anywhere Docker supports the
+selected database engine, without the CLI or .NET.
+
+```powershell
+dotnet pack cli -c Release -o ./cli/bin/packages
+dotnet tool install SqlParcel --source ./cli/bin/packages --tool-path ./cli/bin/tools
+$parcel = './cli/bin/tools/sqlparcel'
+
+& $parcel build ./src/SQLScripts --provider sqlserver --tag movies:dev
+$env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
+& $parcel start movies:dev --name movies-a --port 0
+& $parcel start movies:dev --name movies-b --port 0
+docker exec movies-a bash -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
+```
+
+Each start prints its own loopback port when ready. Connect to
+`127.0.0.1,<port>` as `sa` with the password in `$env:MSSQL_SA_PASSWORD`.
+The query returns five movies, five actors and five links. Make a change
+in `movies-a`, then recreate just that instance from its original image.
+
+```powershell
+& $parcel reset movies-a
+& $parcel remove movies-a
+& $parcel remove movies-b
+```
+
+For PostgreSQL, use the same commands with a PostgreSQL script directory
+and runtime password. This example leaves the port private and queries the
+database inside the container.
+
+```powershell
+& $parcel build ./providers/postgres/scripts --provider postgres --tag movies:pg
+$env:POSTGRES_PASSWORD = 'Pg1!' + [guid]::NewGuid().ToString('N')
+& $parcel start movies:pg --name movies-pg
+docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldockerdeploykit/smoke-query.sql
+& $parcel remove movies-pg
+```
+
+- Replace the example directory with a quoted path such as `"./my SQL"`.
+  Top-level `.sql` files run in ordinal filename order. Use zero-padded
+  names such as `001_schema.sql`, `002_seed.sql` and `003_indexes.sql`.
+  SQL Server supports `GO` via `sqlcmd`. PostgreSQL uses `psql` in `moviesdb`.
+  Each file gets a new connection. Include `USE` or `\connect` as needed.
+- Use trusted SQL only. The scripts become part of the image. Keep credentials
+  and private data out of scripts you share. Supply the provider password in
+  the calling environment on each start or reset. Docker administrators can
+  inspect container environment variables.
+- Omit `--port` to keep the database private. Use `--port 15433` for a fixed
+  loopback port or `--port 0` for a dynamically assigned port, which may
+  change on reset. Use `--timeout 300` to extend the 180-second readiness limit.
+- **Reset and remove discard the selected container and its anonymous data
+  volumes.** Reset uses the original image ID even if the tag moves. After
+  rebuilding, use remove and start to adopt the new image. A failed start
+  removes its incomplete instance. Existing unmanaged containers are refused.
+
+See the [migration guide](docs/migration.md) for SQLBox and existing Docker
+users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
 ## Choose Your Path
 
@@ -28,12 +84,16 @@ credentials, ports, readiness checks, and smoke queries are documented in
 
 ## Quicklinks
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 | Image | Provider | Published tag |
 | --- | --- | --- |
 | `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
 | `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+
+The names above remain the defaults for Docker, ARM and Terraform. See the
+[SQLParcel migration guide](docs/migration.md) for the new aliases, verification
+commands and the SQLBox transition.
 
 Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLDockerDeployKit)
 for published image metadata.
@@ -156,7 +216,7 @@ Fill in the necessary parameters and deploy.
   `saPassword` value. The template exposes port `5432` and maps the password to
   `POSTGRES_PASSWORD` for the `postgres` account.
 
-[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
+[![Deploy to Azure (ARM)](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FAnthonyPWatts%2FSQLDockerDeployKit%2Frefs%2Fheads%2Fmain%2Fsrc%2Fazure-resource-manager-template.json)
 
 Azure Container Instances caveat: this template is intended for demos,
 development, and smoke testing. It exposes the database port publicly and does
@@ -239,7 +299,7 @@ production database architecture.
 
 ---
 
-## Extending and Customising SQLDockerDeployKit
+## Extending and Customising SQLParcel
 For customisation or development:
 1. Fork or clone this repository as appropriate.
 2. Choose the provider you want to customise. SQL Server remains under `src` for backwards compatibility and is also represented under `providers/sqlserver`; PostgreSQL lives under `providers/postgres`.
@@ -293,8 +353,11 @@ General instructions for changing the SA password on SQL Server:
 ---
 
 ## Contributing
-Contributions to the SQLDockerDeployKit project are welcome. Please fork the repository and submit a pull request with your changes.
+Contributions to SQLParcel are welcome. Please fork the repository and submit a pull request with your changes.
 
 ## Licence
+
+The SQLBox prototype has a separate [MIT notice](docs/SQLBox-LICENSE.txt).
+SQLParcel implements its directory workflow independently using this project's providers.
 
 This project is released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, for any purpose, commercial or non-commercial, and by any means. There are no restrictions. Use it as you see fit.

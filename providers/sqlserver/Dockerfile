@@ -1,26 +1,16 @@
-# SQL Server provider Dockerfile.
-#
-# This intentionally keeps using the original src layout so existing SQL Server
-# customisation and the legacy src/Dockerfile path do not drift.
+# Both SQL Server build paths use the same bootstrap and health probe.
 FROM mcr.microsoft.com/mssql/server:2022-latest
 
 ENV ACCEPT_EULA=Y
 ENV PATH=${PATH}:/opt/mssql-tools18/bin:/opt/mssql-tools/bin
-
-USER root
+LABEL io.sqlparcel.provider="sqlserver"
 
 WORKDIR /tmp/app
-
-RUN mkdir -p /tmp/app/provider
-
-COPY src /tmp/app/src/
+COPY --chmod=755 src/entrypoint.sh /tmp/app/src/entrypoint.sh
+COPY src/SQLScripts/*.sql /tmp/app/src/SQLScripts/
 COPY providers/sqlserver/smoke-query.sql /tmp/app/provider/smoke-query.sql
 
-RUN chmod +x /tmp/app/src/entrypoint.sh && chown -R mssql /tmp/app
-
 USER mssql
-
-HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=12 \
-    CMD bash -c 'SQLCMD="$(command -v sqlcmd || true)"; if [ -z "$SQLCMD" ] && [ -x /opt/mssql-tools18/bin/sqlcmd ]; then SQLCMD=/opt/mssql-tools18/bin/sqlcmd; fi; if [ -z "$SQLCMD" ] && [ -x /opt/mssql-tools/bin/sqlcmd ]; then SQLCMD=/opt/mssql-tools/bin/sqlcmd; fi; PASSWORD="${MSSQL_SA_PASSWORD:-${SA_PASSWORD:-}}"; [ -n "$SQLCMD" ] && [ -n "$PASSWORD" ] && "$SQLCMD" -C -S localhost -U SA -P "$PASSWORD" -Q "SELECT 1" >/dev/null || exit 1'
-
+HEALTHCHECK --interval=3s --timeout=5s --start-period=30s --retries=12 \
+    CMD ["/tmp/app/src/entrypoint.sh", "healthcheck"]
 ENTRYPOINT ["/tmp/app/src/entrypoint.sh"]

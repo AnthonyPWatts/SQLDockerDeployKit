@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>sqlparcel</ToolCommandName>
+    <Description>Build and run disposable SQL Server and PostgreSQL databases from SQL scripts.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../src/entrypoint.sh" LogicalName="src/entrypoint.sh" />
+    <EmbeddedResource Include="../providers/sqlserver/Dockerfile" LogicalName="providers/sqlserver/Dockerfile" />
+    <EmbeddedResource Include="../providers/sqlserver/smoke-query.sql" LogicalName="providers/sqlserver/smoke-query.sql" />
+    <EmbeddedResource Include="../providers/postgres/Dockerfile" LogicalName="providers/postgres/Dockerfile" />
+    <EmbeddedResource Include="../providers/postgres/smoke-query.sql" LogicalName="providers/postgres/smoke-query.sql" />
+  </ItemGroup>
+</Project>

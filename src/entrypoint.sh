@@ -1,8 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "Executing entrypoint.sh"
-
 SQL_SA_PASSWORD="${MSSQL_SA_PASSWORD:-${SA_PASSWORD:-}}"
 if [ -z "$SQL_SA_PASSWORD" ]; then
     echo "Error: MSSQL_SA_PASSWORD environment variable is required."
@@ -12,6 +10,7 @@ fi
 
 export MSSQL_SA_PASSWORD="$SQL_SA_PASSWORD"
 export SA_PASSWORD="$SQL_SA_PASSWORD"
+export SQLCMDPASSWORD="$SQL_SA_PASSWORD"
 
 find_sqlcmd() {
     if command -v sqlcmd >/dev/null 2>&1; then
@@ -34,6 +33,18 @@ find_sqlcmd() {
 }
 
 SQLCMD="$(find_sqlcmd)"
+READY_FILE=/tmp/sqlparcel-ready
+
+probe() {
+    "$SQLCMD" -b -C -S localhost -U SA -Q "SELECT 1" >/dev/null
+}
+
+if [ "${1:-}" = healthcheck ]; then
+    test -f "$READY_FILE" && probe
+    exit $?
+fi
+rm -f "$READY_FILE"
+
 SQL_READY_TIMEOUT_SECONDS="${SQL_READY_TIMEOUT_SECONDS:-120}"
 SQL_READY_POLL_SECONDS="${SQL_READY_POLL_SECONDS:-2}"
 SQLSERVR_PID=""
@@ -65,7 +76,7 @@ wait_for_sql_server() {
             exit "$sqlservr_exit_code"
         fi
 
-        if "$SQLCMD" -b -C -S localhost -U SA -P "$SQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; then
+        if probe 2>/dev/null; then
             echo "SQL Server is ready."
             return 0
         fi
@@ -90,11 +101,12 @@ wait_for_sql_server
 
 # Run the initialization script from the correct location
 SQL_SCRIPTS_PATH="/tmp/app/src/SQLScripts"
+export LC_COLLATE=C
 for sql_file in "$SQL_SCRIPTS_PATH"/*.sql; do
 
     # Execute SQL initialization script and capture output
     echo "Executing $sql_file"
-    if OUTPUT=$( "$SQLCMD" -b -C -S localhost -U SA -P "$SQL_SA_PASSWORD" -i "$sql_file" 2>&1); then
+    if OUTPUT=$( "$SQLCMD" -b -C -S localhost -U SA -i "$sql_file" 2>&1); then
 
         # Log output of script execution
         echo "Output of $sql_file:"
@@ -112,5 +124,6 @@ for sql_file in "$SQL_SCRIPTS_PATH"/*.sql; do
 done
 
 # Keep the container lifecycle tied to the SQL Server process
+touch "$READY_FILE"
 echo "SQL initialization complete. Waiting on SQL Server process."
 wait "$SQLSERVR_PID"

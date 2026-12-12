@@ -12,9 +12,12 @@ PASSWORD="${SQLDDK_SMOKE_PASSWORD:-YourStrong!Passw0rd}"
 TIMEOUT_SECONDS="${SQLDDK_SMOKE_TIMEOUT_SECONDS:-180}"
 POLL_SECONDS="${SQLDDK_SMOKE_POLL_SECONDS:-3}"
 CONTAINER="sqlddk-smoke-${PROVIDER}-${GITHUB_RUN_ID:-local}-$$"
+CONTAINER_ID=""
 
 cleanup() {
-    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    if [ -n "$CONTAINER_ID" ]; then
+        docker rm -fv "$CONTAINER_ID" >/dev/null 2>&1 || true
+    fi
 }
 
 print_logs() {
@@ -27,7 +30,7 @@ trim_last_non_empty_line() {
 }
 
 sqlserver_exec() {
-    docker exec -e "SQLDDK_SMOKE_PASSWORD=$PASSWORD" "$CONTAINER" bash -lc '
+    SQLCMDPASSWORD="$PASSWORD" docker exec -e SQLCMDPASSWORD "$CONTAINER" bash -lc '
         set -euo pipefail
 
         if command -v sqlcmd >/dev/null 2>&1; then
@@ -41,7 +44,7 @@ sqlserver_exec() {
             exit 1
         fi
 
-        "$SQLCMD" -b -C -S localhost -U SA -P "$SQLDDK_SMOKE_PASSWORD" "$@"
+        "$SQLCMD" -b -C -S localhost -U SA "$@"
     ' bash "$@"
 }
 
@@ -110,11 +113,11 @@ trap cleanup EXIT
 
 case "$PROVIDER" in
     sqlserver)
-        docker run --name "$CONTAINER" -d -e "MSSQL_SA_PASSWORD=$PASSWORD" "$IMAGE" >/dev/null
+        CONTAINER_ID=$(MSSQL_SA_PASSWORD="$PASSWORD" docker run --name "$CONTAINER" -d -e MSSQL_SA_PASSWORD "$IMAGE")
         wait_for_smoke assert_sqlserver_counts
         ;;
     postgres)
-        docker run --name "$CONTAINER" -d -e "POSTGRES_PASSWORD=$PASSWORD" "$IMAGE" >/dev/null
+        CONTAINER_ID=$(POSTGRES_PASSWORD="$PASSWORD" docker run --name "$CONTAINER" -d -e POSTGRES_PASSWORD "$IMAGE")
         wait_for_smoke assert_postgres_counts
         ;;
     *)

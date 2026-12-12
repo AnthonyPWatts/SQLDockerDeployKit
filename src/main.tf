@@ -9,6 +9,17 @@ variable "sa_password" {
   sensitive   = true
 }
 
+variable "image_namespace" {
+  description = "GHCR namespace. Select sqlparcel only after the public aliases are available."
+  type        = string
+  default     = "sqldockerdeploykit"
+
+  validation {
+    condition     = contains(["sqldockerdeploykit", "sqlparcel"], var.image_namespace)
+    error_message = "image_namespace must be either sqldockerdeploykit or sqlparcel."
+  }
+}
+
 variable "database_provider" {
   description = "Database provider to deploy. Supported values are sqlserver and postgres."
   type        = string
@@ -24,14 +35,14 @@ locals {
   provider_key = lower(var.database_provider)
   provider_settings = {
     sqlserver = {
-      image                         = "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main"
+      image                         = "ghcr.io/anthonypwatts/${var.image_namespace}/database-container:main"
       port                          = 1433
       password_environment_variable = "MSSQL_SA_PASSWORD"
       username                      = "sa"
       database_name                 = "MoviesDB"
     }
     postgres = {
-      image                         = "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main"
+      image                         = "ghcr.io/anthonypwatts/${var.image_namespace}/database-container-postgres:main"
       port                          = 5432
       password_environment_variable = "POSTGRES_PASSWORD"
       username                      = "postgres"
