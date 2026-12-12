@@ -156,7 +156,8 @@ The helper accepts `SQLDDK_SMOKE_PASSWORD`, `SQLDDK_SMOKE_TIMEOUT_SECONDS`, and
 
 The CI isolation tests also start two instances of one CLI-built image, check
 the index and rows, mutate one database, reset it and verify its neighbour.
-Run from the repository root with the .NET 10 SDK, Bash, OpenSSL and Docker.
+They compare the endpoints in `list --json` with the actual Docker bindings.
+Run from the repository root with the .NET 10 SDK, PowerShell 7, Bash, OpenSSL and Docker.
 
 ```sh
 dotnet build cli -c Release

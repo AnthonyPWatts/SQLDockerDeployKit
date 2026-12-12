@@ -62,13 +62,23 @@ in `$parcel`. Use an absolute path if you extracted it elsewhere.
 $env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
 & $parcel start movies:dev --name movies-a --port 0
 & $parcel start movies:dev --name movies-b --port 0
+& $parcel list
 docker exec movies-a bash -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
 ```
 
+The smoke query returns five movies, five actors and five links.
 Each start prints its own loopback port when ready. Connect to
 `127.0.0.1,<port>` as `sa` with the password in `$env:MSSQL_SA_PASSWORD`.
-The query returns five movies, five actors and five links. Make a change
-in `movies-a`, then recreate just that instance from its original image.
+Use `list` to find it again after a reset. For automation, `list --json`
+returns each managed instance's name, provider, state, health, image ID and
+endpoint. The endpoint is null when no port is bound.
+
+```powershell
+$instances = & $parcel list --json | ConvertFrom-Json
+($instances | Where-Object name -eq 'movies-a').endpoint
+```
+
+Make a change in `movies-a`, then recreate just that instance from its original image.
 
 ```powershell
 & $parcel reset movies-a
@@ -100,10 +110,16 @@ docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldocker
 - Omit `--port` to keep the database private. Use `--port 15433` for a fixed
   loopback port or `--port 0` for a dynamically assigned port, which may
   change on reset. Use `--timeout 300` to extend the 180-second readiness limit.
-- **Reset and remove discard the selected container and its anonymous data
-  volumes.** Reset uses the original image ID even if the tag moves. After
+- **A successful reset or removal discards the selected container and its
+  anonymous data volumes.** Reset uses the original image ID even if the tag moves. After
   rebuilding, use remove and start to adopt the new image. A failed start
   removes its incomplete instance. Existing unmanaged containers are refused.
+- Reset checks the replacement before deleting the original. With a private
+  or automatically assigned port the original keeps running during startup.
+  With a fixed port, Docker must stop it first. If that reset fails, the
+  original container and data remain available under the same name. Check
+  your scripts before using `docker start` to recover it. SQL Server runs
+  its scripts again. Retrying `sqlparcel reset` creates another fresh copy.
 
 ### Use your own database
 

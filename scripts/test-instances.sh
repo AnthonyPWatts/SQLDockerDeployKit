@@ -105,20 +105,42 @@ second_id=$(docker inspect -f '{{.Id}}' "$second")
 test "$(docker inspect -f '{{.Image}}' "$first")" = "$(docker inspect -f '{{.Image}}' "$second")"
 assert_data "$first" 5:5:5:1
 assert_data "$second" 5:5:5:1
+parcel list --json | pwsh -NoProfile -File scripts/test-list.ps1 "$first" "$second" "$other" "$provider"
 query "$first" "$mutate"
 assert_data "$first" 6:5:5:1
 assert_data "$second" 5:5:5:1
 
 # Missing runtime credentials must be caught before reset discards data.
 (unset MSSQL_SA_PASSWORD SA_PASSWORD POSTGRES_PASSWORD MYSQL_ROOT_PASSWORD; reject "in the environment" reset "$first")
+first_id=$(docker inspect -f '{{.Id}}' "$first")
+reject "did not become ready" reset "$first" --timeout 1
+reject "did not become ready" reset "$second" --timeout 1
+test "$first_id" = "$(docker inspect -f '{{.Id}}' "$first")"
 assert_data "$first" 6:5:5:1
+assert_data "$second" 5:5:5:1
 parcel reset "$first"
 assert_data "$first" 5:5:5:1
 [[ "$(docker port "$first")" == *'127.0.0.1:'* ]]
 test "$second_id" = "$(docker inspect -f '{{.Id}}' "$second")"
+endpoint=$(docker port "$first" | awk '/127\.0\.0\.1:/ {print $NF}')
 parcel remove "$first"
 assert_data "$second" 5:5:5:1
 parcel remove "$second"
+
+# A fixed port cannot serve both containers at once. Retain the stopped original
+# on failure, then retry from the original image without replaying the old scripts.
+parcel start "$image" --name "$first" --port "${endpoint##*:}"
+first_id=$(docker inspect -f '{{.Id}}' "$first")
+query "$first" "$mutate"
+reject "may be stopped" reset "$first" --timeout 1
+test "$first_id" = "$(docker inspect -f '{{.Id}}' "$first")"
+test "$(docker inspect -f '{{.State.Status}}' "$first")" = exited
+parcel reset "$first"
+test "$first_id" != "$(docker inspect -f '{{.Id}}' "$first")"
+[[ "$(docker port "$first")" == *"$endpoint" ]]
+assert_data "$first" 5:5:5:1
+parcel remove "$first"
+test -z "$(docker ps -aq --filter "label=io.sqlparcel.instance=$first")"
 
 echo 'SELECT * FROM missing_table_for_failure_test;' > "$scripts/004 broken.sql"
 parcel build "$scripts" --provider "$provider" --tag "$prefix:bad"

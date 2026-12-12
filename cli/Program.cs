@@ -7,6 +7,7 @@ using SqlParcel;
 const string usage = """
     sqlparcel build <directory> --provider sqlserver|postgres|mysql --tag <image:tag> [--database <name>]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
+    sqlparcel list [--json]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel snapshot <instance> --database <name> --tag <image:tag> [--timeout <seconds>]
     sqlparcel remove <instance>
@@ -37,6 +38,12 @@ if (args is [] or ["--help"] or ["-h"] or ["help"])
 
 try
 {
+    if (args is ["list"] or ["list", "--json"])
+    {
+        await InstanceList.PrintAsync(json: args.Length == 2);
+        return 0;
+    }
+
     if (args.Length < 2 || args[1].StartsWith('-'))
         throw new ArgumentException(usage);
 
