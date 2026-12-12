@@ -5,13 +5,13 @@ variables {
   sa_password = "mock-plan-only"
 }
 
-run "legacy_sqlserver_default" {
+run "sqlserver_default" {
   command = plan
 
   assert {
     condition = (
       output.database_provider == "sqlserver" &&
-      local.selected_provider.image == "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main" &&
+      azurerm_container_group.database_container_group.container[0].image == "ghcr.io/anthonypwatts/sqlparcel/database-container:main" &&
       one(azurerm_container_group.database_container_group.exposed_port).port == 1433 &&
       azurerm_container_group.database_container_group.container[0].secure_environment_variables["MSSQL_SA_PASSWORD"] == var.sa_password
     )
@@ -19,7 +19,7 @@ run "legacy_sqlserver_default" {
   }
 }
 
-run "legacy_postgres" {
+run "postgres_default" {
   command = plan
 
   variables {
@@ -28,7 +28,7 @@ run "legacy_postgres" {
 
   assert {
     condition = (
-      local.selected_provider.image == "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main" &&
+      azurerm_container_group.database_container_group.container[0].image == "ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main" &&
       one(azurerm_container_group.database_container_group.exposed_port).port == 5432 &&
       azurerm_container_group.database_container_group.container[0].secure_environment_variables["POSTGRES_PASSWORD"] == var.sa_password
     )
@@ -36,15 +36,29 @@ run "legacy_postgres" {
   }
 }
 
-run "sqlparcel_alias" {
+run "legacy_sqlserver" {
   command = plan
 
   variables {
-    image_namespace = "sqlparcel"
+    image_namespace = "sqldockerdeploykit"
   }
 
   assert {
-    condition     = azurerm_container_group.database_container_group.container[0].image == "ghcr.io/anthonypwatts/sqlparcel/database-container:main"
-    error_message = "The opt-in namespace must select the SQLParcel image."
+    condition     = azurerm_container_group.database_container_group.container[0].image == "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main"
+    error_message = "The original SQL Server image must remain selectable."
+  }
+}
+
+run "legacy_postgres" {
+  command = plan
+
+  variables {
+    database_provider = "postgres"
+    image_namespace   = "sqldockerdeploykit"
+  }
+
+  assert {
+    condition     = azurerm_container_group.database_container_group.container[0].image == "ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main"
+    error_message = "The original PostgreSQL image must remain selectable."
   }
 }

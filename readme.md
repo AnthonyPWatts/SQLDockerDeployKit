@@ -88,12 +88,12 @@ users, and the [provider guide](docs/providers.md) for startup and CI checks.
 
 | Image | Provider | Published tag |
 | --- | --- | --- |
-| `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
-| `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+| `database-container` | SQL Server | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` |
+| `database-container-postgres` | PostgreSQL | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
 
-The names above remain the defaults for Docker, ARM and Terraform. See the
-[SQLParcel migration guide](docs/migration.md) for the new aliases, verification
-commands and the SQLBox transition.
+The original `sqldockerdeploykit` images are still published. For existing
+Azure deployments, see the [migration guide](docs/migration.md) before
+applying a plan that changes the image reference.
 
 Browse the [GitHub Container Registry package list](https://github.com/AnthonyPWatts?tab=packages&repo_name=SQLDockerDeployKit)
 for published image metadata.
@@ -163,12 +163,12 @@ flowchart LR
 #### SQL Server, default provider
 If you want to work with the unchanged example MoviesDB locally, pull the default SQL Server image from the GitHub Container Registry:
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
 Start the Docker container in detached mode (-d) and map port 1433 from the container to port 1433 on the host machine, allowing SQL Server connections:
 ```shell
-docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
+docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
 Run the SQL Server smoke query:
@@ -181,8 +181,8 @@ docker exec sqldockerdeploykit-sqlserver bash -lc 'sqlcmd -C -S localhost -U SA 
 If you want the published PostgreSQL MoviesDB image, pull and run the PostgreSQL provider from the GitHub Container Registry:
 
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
+docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 ```
 
 Alternatively, for provider development, build and run the PostgreSQL image locally from the repository root:

@@ -12,7 +12,7 @@ The provider currently uses SQL Server 2022 through
 | Item | Value |
 | --- | --- |
 | Base image | `mcr.microsoft.com/mssql/server:2022-latest` |
-| Published image | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main` |
+| Published image | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` |
 | Local port | `1433` |
 | Database | `MoviesDB` |
 | Username | `sa` |
@@ -25,8 +25,8 @@ The provider currently uses SQL Server 2022 through
 The published SQL Server image is built from the legacy `src/Dockerfile` path:
 
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
-docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
+docker run --name sqldockerdeploykit-sqlserver -d -p 1433:1433 -e "MSSQL_SA_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqlparcel/database-container:main
 ```
 
 ## Build the Provider-Layout Image

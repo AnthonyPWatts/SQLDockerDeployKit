@@ -6,17 +6,16 @@ password parameter and Terraform variables still work.
 
 ## Registry and Azure
 
-The release workflow tags the same build under two explicit namespaces.
-The repository name no longer determines the package names. Existing pulls
-and deployments continue to use the first pair.
+Both public namespaces receive the same build. Their names are independent
+of the GitHub repository name. The original pull commands still work.
 
 ```sh
 docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container:main
 docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
 ```
 
-The following aliases require the first dual publication and public read access.
-Check them before switching any clients.
+New deployments use SQLParcel. To check both pairs locally, run the helper
+from the repository root. It pulls anonymously and compares image IDs.
 
 ```sh
 docker pull ghcr.io/anthonypwatts/sqlparcel/database-container:main
@@ -24,11 +23,12 @@ docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 bash scripts/check-pulls.sh
 ```
 
-The check uses an empty Docker client configuration and compares the image IDs
-for each pair. Once it passes, select `imageNamespace=sqlparcel` in ARM or
-`-var=image_namespace=sqlparcel` in Terraform. Omit the option to return to
-`sqldockerdeploykit`. Both templates still default to SQL Server in UK South.
-ARM accepts an optional `containerLocation` override.
+**Existing Azure deployments** can keep the original image reference by
+setting `imageNamespace=sqldockerdeploykit` in ARM or
+`-var=image_namespace=sqldockerdeploykit` in Terraform. Review the plan before
+applying. A changed image reference can recreate a disposable database even
+when the image content is identical. Both templates still default to SQL
+Server in UK South. ARM accepts an optional `containerLocation` override.
 
 ## SQLBox
 

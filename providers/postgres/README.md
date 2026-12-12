@@ -9,7 +9,7 @@ bootstrap lifecycle, but not the SQL dialect.
 | Item | Value |
 | --- | --- |
 | Base image | `postgres:16` |
-| Published image | `ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main` |
+| Published image | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
 | Local port | `5432` |
 | Database | `moviesdb` |
 | Username | `postgres` |
@@ -22,8 +22,8 @@ bootstrap lifecycle, but not the SQL dialect.
 Run the published PostgreSQL image from GHCR:
 
 ```shell
-docker pull ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
-docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqldockerdeploykit/database-container-postgres:main
+docker pull ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
+docker run --name sqldockerdeploykit-postgres -d -p 5432:5432 -e "POSTGRES_PASSWORD=YourStrong!Passw0rd" ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main
 ```
 
 ## Build Locally

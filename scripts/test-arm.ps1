@@ -9,7 +9,8 @@ $password = $container.environmentVariables[0]
 if ($parameters.databaseProvider.defaultValue -cne 'sqlserver' -or
     $parameters.containerLocation.defaultValue -cne 'uksouth' -or
     $template.resources[0].location -cne "[parameters('containerLocation')]" -or
-    $parameters.imageNamespace.defaultValue -cne 'sqldockerdeploykit' -or
+    $parameters.imageNamespace.defaultValue -cne 'sqlparcel' -or
+    'sqldockerdeploykit' -cnotin $parameters.imageNamespace.allowedValues -or
     'sqlparcel' -cnotin $parameters.imageNamespace.allowedValues -or
     $parameters.saPassword.type -ine 'securestring' -or
     $template.variables.selectedProvider -cne "[variables('providerSettings')[parameters('databaseProvider')]]" -or
