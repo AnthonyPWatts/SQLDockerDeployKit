@@ -63,23 +63,44 @@ internal static class Instances
             arguments.AddRange(["--publish", $"127.0.0.1:{(port == 0 ? "" : port.ToString(CultureInfo.InvariantCulture))}:{databasePort}"]);
         arguments.Add(fields[0]);
 
-        // Preflight credentials, image and container creation before discarding an instance.
         var id = await Docker.RunAsync(arguments.ToArray());
+        string endpoint;
         try
         {
-            if (replaceId != null)
-            {
-                await DeleteAsync(replaceId);
-                await Docker.RunAsync("rename", id, name);
-            }
+            // A fixed binding must be released before Docker can start its replacement.
+            // Never automatically replay initialisation scripts on the original data.
+            if (replaceId != null && port > 0)
+                await Docker.RunAsync("stop", replaceId);
 
             await WaitForReadyAsync(id, name, timeout);
-            var endpoint = port < 0 ? "" : " on " + await Docker.RunAsync("port", id, $"{databasePort}/tcp");
-            Console.WriteLine($"{name} is ready{endpoint}.");
+            endpoint = port < 0 ? "" : " on " + await Docker.RunAsync("port", id, $"{databasePort}/tcp");
+            if (replaceId != null)
+                await SwitchNameAsync(name, replaceId, id);
         }
         catch
         {
+            if (replaceId != null && port > 0)
+                Console.Error.WriteLine($"The original container {replaceId} may be stopped. Review its startup scripts before restarting.");
             await DeleteAsync(id);
+            throw;
+        }
+
+        // After the handover, a cleanup error must never remove the healthy instance.
+        if (replaceId != null)
+            await DeleteAsync(replaceId);
+        Console.WriteLine($"{name} is ready{endpoint}.");
+    }
+
+    private static async Task SwitchNameAsync(string name, string original, string replacement)
+    {
+        await Docker.RunAsync("rename", original, $"sqlparcel-previous-{Guid.NewGuid():N}");
+        try
+        {
+            await Docker.RunAsync("rename", replacement, name);
+        }
+        catch
+        {
+            await Docker.RunAsync("rename", original, name);
             throw;
         }
     }
