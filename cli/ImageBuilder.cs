@@ -12,7 +12,7 @@ internal static class ImageBuilder
         try
         {
             var destination = context.CreateSubdirectory(provider == "sqlserver"
-                ? "src/SQLScripts" : "providers/postgres/scripts");
+                ? "src/SQLScripts" : $"providers/{provider}/scripts");
             for (var i = 0; i < scripts.Length; i++)
             {
                 var script = scripts[i];

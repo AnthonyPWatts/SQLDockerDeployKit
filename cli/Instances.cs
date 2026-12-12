@@ -46,6 +46,7 @@ internal static class Instances
             "sqlserver" => (HasValue("MSSQL_SA_PASSWORD") || !HasValue("SA_PASSWORD")
                 ? "MSSQL_SA_PASSWORD" : "SA_PASSWORD", 1433),
             "postgres" => ("POSTGRES_PASSWORD", 5432),
+            "mysql" => ("MYSQL_ROOT_PASSWORD", 3306),
             _ => throw new InvalidOperationException($"Build {image} with SQLParcel before starting it.")
         };
         if (!HasValue(password))

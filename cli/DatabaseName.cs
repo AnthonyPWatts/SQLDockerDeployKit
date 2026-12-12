@@ -11,6 +11,7 @@ internal static class DatabaseName
         {
             "sqlserver" => name.ToLowerInvariant() is "master" or "model" or "msdb" or "tempdb",
             "postgres" => name.ToLowerInvariant() is "postgres" or "template0" or "template1",
+            "mysql" => name.ToLowerInvariant() is "mysql" or "sys" or "information_schema" or "performance_schema",
             _ => false
         };
         if (reserved || !Regex.IsMatch(name, @"\A[A-Za-z_][A-Za-z0-9_]{0,62}\z"))

@@ -55,6 +55,23 @@ jobs:
           bash scripts/test-instances.sh "${{ matrix.provider }}"
           bash scripts/test-application.sh "${{ matrix.provider }}"
 
+  mysql:
+    name: Verify local MySQL provider
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          docker build -t sqlparcel-mysql:ci -f providers/mysql/Dockerfile .
+          bash scripts/smoke-test-provider.sh mysql sqlparcel-mysql:ci
+          dotnet build cli -c Release
+          bash scripts/test-instances.sh mysql
+          bash scripts/test-application.sh mysql
+
   templates:
     name: Validate Azure templates
     runs-on: ubuntu-latest

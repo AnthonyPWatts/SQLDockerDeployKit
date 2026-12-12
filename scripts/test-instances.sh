@@ -2,7 +2,7 @@
 # Run after dotnet build cli -c Release, from the repository root.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
-provider="${1:?Specify sqlserver or postgres}"
+provider="${1:?Specify sqlserver, postgres or mysql}"
 case "$provider" in
     sqlserver)
         source_dir=src/SQLScripts
@@ -14,6 +14,12 @@ case "$provider" in
         source_dir=providers/postgres/scripts
         index_sql='CREATE INDEX ix_parcel_title ON movies(title);'
         check_sql="SELECT concat_ws(':', (SELECT count(*) FROM movies), (SELECT count(*) FROM actors), (SELECT count(*) FROM movie_actors), (SELECT count(*) FROM pg_indexes WHERE tablename='movies' AND indexname='ix_parcel_title'));"
+        mutate="INSERT INTO movies (title, release_year) VALUES ('Private change', 2026);"
+        ;;
+    mysql)
+        source_dir=providers/mysql/scripts
+        index_sql='CREATE INDEX ix_parcel_title ON movies(title);'
+        check_sql="SELECT concat_ws(':', (SELECT count(*) FROM movies), (SELECT count(*) FROM actors), (SELECT count(*) FROM movie_actors), (SELECT count(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='movies' AND index_name='ix_parcel_title'));"
         mutate="INSERT INTO movies (title, release_year) VALUES ('Private change', 2026);"
         ;;
     *) exit 2 ;;
@@ -28,6 +34,7 @@ other="$prefix-other"
 other_id=""
 export MSSQL_SA_PASSWORD="Sp1!$(openssl rand -hex 16)"
 export POSTGRES_PASSWORD="$MSSQL_SA_PASSWORD"
+export MYSQL_ROOT_PASSWORD="$MSSQL_SA_PASSWORD"
 
 parcel() {
     dotnet cli/bin/Release/net10.0/SqlParcel.dll "$@"
@@ -56,6 +63,8 @@ query() {
     if [ "$provider" = sqlserver ]; then
         SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" docker exec -e SQLCMDPASSWORD "$1" \
             sqlcmd -b -C -S localhost -U SA -d MoviesDB -W -h -1 -Q "SET NOCOUNT ON; $2" | tr -d '\r'
+    elif [ "$provider" = mysql ]; then
+        MYSQL_PWD="$MYSQL_ROOT_PASSWORD" docker exec -e MYSQL_PWD "$1" mysql -u root -D moviesdb -BN -e "$2" | tr -d '\r'
     else
         docker exec "$1" psql -X -v ON_ERROR_STOP=1 -U postgres -d moviesdb -Atq -c "$2" | tr -d '\r'
     fi
@@ -101,7 +110,7 @@ assert_data "$first" 6:5:5:1
 assert_data "$second" 5:5:5:1
 
 # Missing runtime credentials must be caught before reset discards data.
-(unset MSSQL_SA_PASSWORD SA_PASSWORD POSTGRES_PASSWORD; reject "in the environment" reset "$first")
+(unset MSSQL_SA_PASSWORD SA_PASSWORD POSTGRES_PASSWORD MYSQL_ROOT_PASSWORD; reject "in the environment" reset "$first")
 assert_data "$first" 6:5:5:1
 parcel reset "$first"
 assert_data "$first" 5:5:5:1

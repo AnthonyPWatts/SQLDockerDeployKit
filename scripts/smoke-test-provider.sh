@@ -2,13 +2,13 @@
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
-    echo "Usage: $0 <sqlserver|postgres> <image>"
+    echo "Usage: $0 <sqlserver|postgres|mysql> <image>"
     exit 2
 fi
 
 PROVIDER="$1"
 IMAGE="$2"
-PASSWORD="${SQLDDK_SMOKE_PASSWORD:-YourStrong!Passw0rd}"
+PASSWORD="${SQLDDK_SMOKE_PASSWORD:-Sp1!$(openssl rand -hex 16)}"
 TIMEOUT_SECONDS="${SQLDDK_SMOKE_TIMEOUT_SECONDS:-180}"
 POLL_SECONDS="${SQLDDK_SMOKE_POLL_SECONDS:-3}"
 CONTAINER="sqlddk-smoke-${PROVIDER}-${GITHUB_RUN_ID:-local}-$$"
@@ -83,6 +83,15 @@ assert_postgres_counts() {
     [ "$result" = "5:5:5" ]
 }
 
+assert_mysql_counts() {
+    local result
+    result="$(docker exec "$CONTAINER" sh -c '
+        MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u root -D moviesdb -BN \
+            < /usr/local/share/sqlparcel/smoke-query.sql
+    ' 2>/dev/null | tr -d '\r')" || return 1
+    [ "$result" = "5:5:5" ]
+}
+
 wait_for_smoke() {
     local elapsed=0
 
@@ -119,6 +128,10 @@ case "$PROVIDER" in
     postgres)
         CONTAINER_ID=$(POSTGRES_PASSWORD="$PASSWORD" docker run --name "$CONTAINER" -d -e POSTGRES_PASSWORD "$IMAGE")
         wait_for_smoke assert_postgres_counts
+        ;;
+    mysql)
+        CONTAINER_ID=$(MYSQL_ROOT_PASSWORD="$PASSWORD" docker run --name "$CONTAINER" -d -e MYSQL_ROOT_PASSWORD "$IMAGE")
+        wait_for_smoke assert_mysql_counts
         ;;
     *)
         echo "Unknown provider: $PROVIDER"

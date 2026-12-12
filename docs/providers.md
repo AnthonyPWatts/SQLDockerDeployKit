@@ -11,6 +11,7 @@ to preserve ordinal filename order across operating systems and database locales
 | --- | --- | --- |
 | SQL Server | The default MoviesDB demo, SQL Server tooling, or backwards-compatible repository behaviour | `ghcr.io/anthonypwatts/sqlparcel/database-container:main` |
 | PostgreSQL | The same demo shape on PostgreSQL, port `5432`, and native PostgreSQL bootstrap behaviour | `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main` |
+| MySQL 8.4 | A local MySQL test database with native client delimiters | [Local builds](../providers/mysql/README.md) |
 
 ## Container Lifecycle
 
@@ -50,6 +51,7 @@ Each provider should document and implement:
 | --- | --- | --- | --- | --- | --- |
 | [SQL Server](../providers/sqlserver/README.md) | `src/Dockerfile` or `providers/sqlserver/Dockerfile` | `1433` | `sa` / `MSSQL_SA_PASSWORD` | `src/SQLScripts/*.sql` | `providers/sqlserver/smoke-query.sql` |
 | [PostgreSQL](../providers/postgres/README.md) | `providers/postgres/Dockerfile` | `5432` | `postgres` / `POSTGRES_PASSWORD` | `providers/postgres/scripts/*.sql` | `providers/postgres/smoke-query.sql` |
+| [MySQL](../providers/mysql/README.md) | `providers/mysql/Dockerfile` | `3306` | `root` / `MYSQL_ROOT_PASSWORD` | `providers/mysql/scripts/*.sql` | `providers/mysql/smoke-query.sql` |
 
 ## SQL Server Baseline
 
@@ -87,7 +89,7 @@ the temporary socket-only server used during initialisation.
 
 ## Cloud Deployment Templates
 
-The ARM and Terraform templates both support the current providers. SQL Server
+The ARM and Terraform templates support SQL Server and PostgreSQL. SQL Server
 remains the default to preserve the original Azure deployment path. PostgreSQL
 is selected explicitly with `databaseProvider=postgres` in ARM or
 `database_provider=postgres` in Terraform.
@@ -140,6 +142,8 @@ The workflow covers:
 - the PostgreSQL provider Dockerfile, published as
   `ghcr.io/anthonypwatts/sqlparcel/database-container-postgres:main`.
 
+MySQL runs the same checks in its own job, independent of image publication.
+
 You can run the same smoke helper locally after building an image:
 
 ```shell
@@ -158,6 +162,7 @@ Run from the repository root with the .NET 10 SDK, Bash, OpenSSL and Docker.
 dotnet build cli -c Release
 bash scripts/test-instances.sh sqlserver
 bash scripts/test-instances.sh postgres
+bash scripts/test-instances.sh mysql
 ```
 
 Validate the ARM bindings with `pwsh -File scripts/test-arm.ps1`. From `src`,
