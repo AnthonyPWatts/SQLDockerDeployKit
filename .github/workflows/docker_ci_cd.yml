@@ -44,6 +44,16 @@ jobs:
       - name: Smoke test image
         run: bash ./scripts/smoke-test-provider.sh "${{ matrix.provider }}" "${{ matrix.smoke_image }}:${{ github.sha }}"
 
+      - uses: actions/setup-dotnet@v5
+        if: matrix.name != 'sqlserver-provider-layout'
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify SQLParcel instances
+        if: matrix.name != 'sqlserver-provider-layout'
+        run: |
+          dotnet build cli -c Release
+          bash scripts/test-instances.sh "${{ matrix.provider }}"
+
   templates:
     name: Validate Azure templates
     runs-on: ubuntu-latest
