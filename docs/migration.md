@@ -49,8 +49,10 @@ Server in UK South. ARM accepts an optional `containerLocation` override.
 The [prototype](https://github.com/AnthonyPWatts/SQLBox) and its
 [MIT notice](SQLBox-LICENSE.txt) remain separate. The public prototype listed
 files. The in-progress CLI added provider selection, a temporary Docker build
-context and an optional start. SQLParcel separates build and start so the same
-image can be used repeatedly. The two MoviesDB examples match `src/SQLScripts`.
+context and an optional start. Use `build --start <instance>` for that workflow
+or run `build` and `start` separately to reuse one image. The prototype built
+without Docker's layer cache. In SQLParcel that behaviour is opt-in with
+`--no-cache`. The two MoviesDB examples match `src/SQLScripts`.
 
 The prototype's direct ADO.NET builder and integrated authentication settings
 were unwired experiments. To [run scripts against an existing database](../readme.md#existing-databases),

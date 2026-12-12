@@ -55,11 +55,9 @@ internal static class Instances
         await StartAsync(name, instance.Image, instance.Port, timeout, instance.Id);
     }
 
-    public static async Task StartAsync(string name, string image, int port, int timeout, string? replaceId = null)
+    internal static (string Password, int DatabasePort) StartSettings(string? provider, string image, string name)
     {
-        const string format = """{{.Id}}|{{index .Config.Labels "io.sqlparcel.provider"}}""";
-        var fields = (await Docker.RunAsync("image", "inspect", "--format", format, image)).Split('|');
-        var (password, databasePort) = fields.ElementAtOrDefault(1) switch
+        var (password, databasePort) = provider switch
         {
             "sqlserver" => (HasValue("MSSQL_SA_PASSWORD") || !HasValue("SA_PASSWORD")
                 ? "MSSQL_SA_PASSWORD" : "SA_PASSWORD", 1433),
@@ -69,6 +67,14 @@ internal static class Instances
         };
         if (!HasValue(password))
             throw new InvalidOperationException($"Set {password} in the environment before starting {name}.");
+        return (password, databasePort);
+    }
+
+    public static async Task StartAsync(string name, string image, int port, int timeout, string? replaceId = null)
+    {
+        const string format = """{{.Id}}|{{index .Config.Labels "io.sqlparcel.provider"}}""";
+        var fields = (await Docker.RunAsync("image", "inspect", "--format", format, image)).Split('|');
+        var (password, databasePort) = StartSettings(fields.ElementAtOrDefault(1), image, name);
 
         var arguments = new List<string>
         {
