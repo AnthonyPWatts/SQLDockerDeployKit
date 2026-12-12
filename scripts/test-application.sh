@@ -7,6 +7,8 @@ work=$(mktemp -d)
 if command -v cygpath >/dev/null; then work=$(cygpath -m "$work"); fi
 name="sqlparcel-app-$provider-$$-$RANDOM"
 image="$name:dev"
+snapshot="$name:snapshot"
+copy="$name-copy"
 export MSSQL_SA_PASSWORD="Sp1!$(openssl rand -hex 16)"
 export POSTGRES_PASSWORD="$MSSQL_SA_PASSWORD"
 
@@ -19,7 +21,8 @@ parcel() {
 }
 cleanup() {
     parcel remove "$name" >/dev/null 2>&1 || true
-    docker image rm "$image" >/dev/null 2>&1 || true
+    parcel remove "$copy" >/dev/null 2>&1 || true
+    docker image rm "$image" "$snapshot" >/dev/null 2>&1 || true
     rm -rf -- "$work"
 }
 trap cleanup EXIT
@@ -45,6 +48,23 @@ parcel start "$image" --name "$name"
 test "$(query 'SELECT SUM(units) FROM stock;')" = 27
 query 'UPDATE stock SET units = 0 WHERE sku = 1;'
 test "$(query 'SELECT SUM(units) FROM stock;')" = 7
+if [ -z "${SQLPARCEL_LINUX_CLI:-}" ]; then
+    original=$(docker image inspect -f '{{.Id}}' "$image")
+    if parcel snapshot "$name" --database missing_source --tag "$image" > "$work/failure" 2>&1; then
+        echo "Missing database accepted" >&2
+        exit 1
+    fi
+    test "$(docker image inspect -f '{{.Id}}' "$image")" = "$original"
+    parcel snapshot "$name" --database inventory --tag "$snapshot"
+    [[ "$(docker image inspect --format '{{json .Config.Env}}' "$snapshot")" != *"$MSSQL_SA_PASSWORD"* ]]
+    parcel start "$snapshot" --name "$copy"
+    test "$(name="$copy" query 'SELECT SUM(units) FROM stock;')" = 7
+    name="$copy" query 'UPDATE stock SET units = 40;'
+    test "$(query 'SELECT SUM(units) FROM stock;')" = 7
+    parcel reset "$copy"
+    test "$(name="$copy" query 'SELECT SUM(units) FROM stock;')" = 7
+    parcel remove "$copy"
+fi
 parcel reset "$name"
 test "$(query 'SELECT SUM(units) FROM stock;')" = 27
 if [ -n "${SQLPARCEL_LINUX_CLI:-}" ]; then

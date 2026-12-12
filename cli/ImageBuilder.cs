@@ -25,23 +25,32 @@ internal static class ImageBuilder
                     copy.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
             }
 
-            var dockerfile = $"providers/{provider}/Dockerfile";
-            Extract(context, dockerfile);
-            Extract(context, $"providers/{provider}/smoke-query.sql");
-            if (provider == "sqlserver")
-                Extract(context, "src/entrypoint.sh");
-
-            var arguments = new List<string> { "build", "--file", Path.Combine(context.FullName, dockerfile), "--tag", tag };
-            if (database != null)
-                arguments.AddRange(["--build-arg", $"SQLPARCEL_DATABASE={database}"]);
-            arguments.Add(context.FullName);
-            await Docker.RunAsync(arguments.ToArray());
+            await BuildContextAsync(context, provider, tag, database);
             Console.WriteLine($"Built {tag} with {scripts.Length} scripts.");
         }
         finally
         {
             context.Delete(recursive: true);
         }
+    }
+
+    internal static async Task BuildContextAsync(DirectoryInfo context, string provider, string tag,
+        string? database, string? extraInstructions = null)
+    {
+        var dockerfile = $"providers/{provider}/Dockerfile";
+        Extract(context, dockerfile);
+        Extract(context, $"providers/{provider}/smoke-query.sql");
+        if (provider == "sqlserver")
+            Extract(context, "src/entrypoint.sh");
+
+        var path = Path.Combine(context.FullName, dockerfile);
+        if (extraInstructions != null)
+            await File.AppendAllTextAsync(path, "\n" + extraInstructions + "\n");
+        var arguments = new List<string> { "build", "--file", path, "--tag", tag };
+        if (database != null)
+            arguments.AddRange(["--build-arg", $"SQLPARCEL_DATABASE={database}"]);
+        arguments.Add(context.FullName);
+        await Docker.RunAsync(arguments.ToArray());
     }
 
     private static void Extract(DirectoryInfo context, string path)
