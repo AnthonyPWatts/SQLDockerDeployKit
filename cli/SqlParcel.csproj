@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="../src/azure-resource-manager-template.json" LogicalName="azure.json" />
+    <EmbeddedResource Include="../src/main.tf" LogicalName="terraform/main.tf" />
+    <EmbeddedResource Include="../src/.terraform.lock.hcl" LogicalName="terraform/.terraform.lock.hcl" />
     <EmbeddedResource Include="../src/entrypoint.sh" LogicalName="src/entrypoint.sh" />
     <EmbeddedResource Include="../providers/sqlserver/Dockerfile" LogicalName="providers/sqlserver/Dockerfile" />
     <EmbeddedResource Include="../providers/sqlserver/smoke-query.sql" LogicalName="providers/sqlserver/smoke-query.sql" />

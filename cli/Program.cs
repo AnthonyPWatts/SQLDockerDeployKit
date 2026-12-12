@@ -15,6 +15,7 @@ const string usage = """
     sqlparcel apply|migrate|rollback <directory> --provider sqlserver|postgres --server <host> --database <name>
         [--port <port>] [--user <user> | --integrated] [--trust-server-certificate] [--execute]
     sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
+    sqlparcel azure <image> --provider sqlserver|postgres --format terraform --output <new-directory> [--database <name>]
     sqlparcel azure <image> --provider sqlserver|postgres --mode what-if|deploy --subscription <id> --resource-group <group> --name <container-group>
 
     On build, --database creates a database and runs every script there. Omit for existing demo scripts.
@@ -134,8 +135,9 @@ try
         {
             var output = Required("--output");
             options.Remove("--format", out var format);
+            options.Remove("--database", out var database);
             CheckOptions();
-            Azure.Write(args[1], provider, format ?? "arm", output);
+            Azure.Write(args[1], provider, format ?? "arm", output, database: database);
         }
         else
         {

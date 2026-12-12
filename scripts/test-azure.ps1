@@ -1,4 +1,6 @@
 # Exercise template generation and command dispatch without access to a real Azure CLI.
+param([string] $Terraform)
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $tool = (Resolve-Path "$PSScriptRoot/../cli/bin/Release/net10.0/SqlParcel.dll").Path
@@ -6,6 +8,7 @@ $dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1)
 $work = [IO.Directory]::CreateTempSubdirectory('sqlparcel-test-')
 $previousPath = $env:PATH
 $previousTrace = $env:SQLPARCEL_AZ_TRACE
+$previousTerraformData = $env:TF_DATA_DIR
 try {
     $file = Join-Path $work.FullName 'my database.json'
     $image = 'registry.example.org/inventory:1.0'
@@ -26,6 +29,31 @@ try {
         $values.PSObject.Properties.Name -contains 'sa_password') { throw 'Incorrect Terraform export' }
     & $dotnet $tool azure 'https://registry.example.org/inventory' --provider postgres --output "$file.bad" 2>$null
     if (!$LASTEXITCODE -or (Test-Path "$file.bad")) { throw 'Accepted a URL' }
+
+    $project = Join-Path $work.FullName 'standalone project'
+    & $dotnet $tool azure $image --provider postgres --database inventory --format terraform --output $project
+    if ($LASTEXITCODE) { throw 'Project export failed' }
+    & $dotnet $tool azure $image --provider sqlserver --format terraform --output $project 2>$null
+    if (!$LASTEXITCODE) { throw 'Overwrote an existing Terraform directory' }
+    foreach ($name in 'main.tf', '.terraform.lock.hcl') {
+        if ((Get-FileHash "$PSScriptRoot/../src/$name").Hash -ne (Get-FileHash "$project/$name").Hash) {
+            throw "Incorrect $name in Terraform export"
+        }
+    }
+    $inputs = Get-Content "$project/terraform.tfvars.json" -Raw | ConvertFrom-Json
+    if ($inputs.database_image -cne $image -or $inputs.database_provider -cne 'postgres' -or
+        $inputs.database_name -cne 'inventory' -or $inputs.PSObject.Properties.Name -contains 'sa_password') {
+        throw 'Unexpected standalone project inputs'
+    }
+    if ($Terraform) {
+        # Reuse the providers installed by the repository's read-only init.
+        $env:TF_DATA_DIR = (Resolve-Path "$PSScriptRoot/../src/.terraform").Path
+        Copy-Item "$PSScriptRoot/terraform-export.tftest.hcl" -Destination $project
+        & $Terraform "-chdir=$project" validate -no-color
+        if ($LASTEXITCODE) { throw 'Exported Terraform project validation failed' }
+        & $Terraform "-chdir=$project" test -no-color
+        if ($LASTEXITCODE) { throw 'Exported Terraform project test failed' }
+    }
 
     # Only the recording stub can be resolved as az.
     $env:SQLPARCEL_AZ_TRACE = Join-Path $work.FullName 'az.log'
@@ -52,5 +80,6 @@ try {
 } finally {
     $env:PATH = $previousPath
     $env:SQLPARCEL_AZ_TRACE = $previousTrace
+    $env:TF_DATA_DIR = $previousTerraformData
     $work.Delete($true)
 }
