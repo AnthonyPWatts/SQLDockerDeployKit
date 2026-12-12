@@ -7,16 +7,7 @@ internal static class ImageBuilder
         if (database != null)
             DatabaseName.Validate(database, provider);
 
-        if (!Directory.Exists(directory))
-            throw new ArgumentException($"SQL directory not found: {directory}");
-
-        var scripts = new DirectoryInfo(directory).EnumerateFiles()
-            .Where(file => file.Extension.Equals(".sql", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(file => file.Name, StringComparer.Ordinal)
-            .ToArray();
-        if (scripts.Length == 0)
-            throw new ArgumentException($"No SQL scripts found in {directory}.");
-
+        var scripts = Scripts.ReadDirectory(directory);
         var context = Directory.CreateTempSubdirectory("sqlparcel-");
         try
         {
@@ -25,9 +16,6 @@ internal static class ImageBuilder
             for (var i = 0; i < scripts.Length; i++)
             {
                 var script = scripts[i];
-                if (script.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                    throw new ArgumentException($"Refusing linked script: {script.Name}");
-
                 // A fixed-width prefix preserves ordinal order across the engines' different locales.
                 var filename = $"{i + 1:D8}-{Path.GetFileNameWithoutExtension(script.Name)}.sql";
                 Console.WriteLine($"Adding {script.Name}");

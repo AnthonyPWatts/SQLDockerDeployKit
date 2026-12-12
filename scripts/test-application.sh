@@ -47,4 +47,11 @@ query 'UPDATE stock SET units = 0 WHERE sku = 1;'
 test "$(query 'SELECT SUM(units) FROM stock;')" = 7
 parcel reset "$name"
 test "$(query 'SELECT SUM(units) FROM stock;')" = 27
+if [ -n "${SQLPARCEL_LINUX_CLI:-}" ]; then
+    # Use the real client included in the disposable database container.
+    docker cp "$SQLPARCEL_LINUX_CLI" "$name:/tmp/sqlparcel"
+    docker exec -u root "$name" chmod 755 /tmp/sqlparcel
+    SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" PGPASSWORD="$POSTGRES_PASSWORD" \
+        docker exec -i -e SQLCMDPASSWORD -e PGPASSWORD "$name" bash -s -- "$provider" < scripts/test-native.sh
+fi
 echo "$provider application database passed."

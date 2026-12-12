@@ -9,6 +9,8 @@ const string usage = """
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel reset <instance> [--timeout <seconds>]
     sqlparcel remove <instance>
+    sqlparcel apply <directory> --provider sqlserver|postgres --server <host> --database <name>
+        [--port <port>] [--user <user> | --integrated] [--trust-server-certificate] [--execute]
     sqlparcel azure <image> --provider sqlserver|postgres --output <file> [--format arm|tfvars]
     sqlparcel azure <image> --provider sqlserver|postgres --mode what-if|deploy --subscription <id> --resource-group <group> --name <container-group>
 
@@ -36,11 +38,19 @@ try
         throw new ArgumentException(usage);
 
     var options = new Dictionary<string, string>();
-    for (int i = 2; i < args.Length; i += 2)
+    for (int i = 2; i < args.Length; i++)
     {
-        if (i + 1 == args.Length || args[i + 1].StartsWith('-') ||
-            string.IsNullOrWhiteSpace(args[i + 1]) || !options.TryAdd(args[i], args[i + 1]))
+        var key = args[i];
+        if (!key.StartsWith("--", StringComparison.Ordinal) || options.ContainsKey(key))
             throw new ArgumentException(usage);
+        if (key is "--integrated" or "--trust-server-certificate" or "--execute")
+        {
+            options.Add(key, "true");
+            continue;
+        }
+        if (++i == args.Length || args[i].StartsWith('-') || string.IsNullOrWhiteSpace(args[i]))
+            throw new ArgumentException($"Missing value for {key}.");
+        options.Add(key, args[i]);
     }
 
     string Required(string key) => options.Remove(key, out var value)
@@ -70,6 +80,22 @@ try
         "postgresql" or "postgres" => "postgres",
         _ => throw new ArgumentException("Choose sqlserver or postgres.")
     };
+
+    if (args[0] == "apply")
+    {
+        var provider = Provider();
+        var server = Required("--server");
+        var database = Required("--database");
+        var serverPort = Number("--port", 1, 65535, provider == "sqlserver" ? 1433 : 5432);
+        options.Remove("--user", out var user);
+        var integrated = options.Remove("--integrated");
+        var trustCertificate = options.Remove("--trust-server-certificate");
+        var execute = options.Remove("--execute");
+        CheckOptions();
+        var client = new DatabaseClient(provider, server, serverPort, database, user, integrated, trustCertificate);
+        await client.ApplyAsync(args[1], execute);
+        return 0;
+    }
 
     if (args[0] == "azure")
     {
