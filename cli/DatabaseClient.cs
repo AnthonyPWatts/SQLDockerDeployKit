@@ -9,9 +9,43 @@ internal sealed class DatabaseClient
     private readonly List<string> arguments = [];
     private readonly string? passwordVariable;
     private readonly string executable;
+    private readonly bool streamScript;
 
     public string Provider { get; }
     public string Target { get; }
+
+    public DatabaseClient(string name, Instances.Instance instance, string database)
+    {
+        Provider = instance.Provider;
+        DatabaseName.Validate(database, Provider);
+        Target = $"{name}/{database}";
+        executable = "docker";
+        streamScript = true;
+        arguments.AddRange(["exec", "-i", instance.Id]);
+        switch (Provider)
+        {
+            case "sqlserver":
+                // Use batch mode to avoid interactive line prompts in the history result.
+                arguments.AddRange(["bash", "-ec", """
+                    input=$(mktemp)
+                    trap 'rm -f -- "$input"' EXIT
+                    cat > "$input"
+                    export SQLCMDPASSWORD="${MSSQL_SA_PASSWORD:-${SA_PASSWORD:-}}"
+                    sqlcmd -b -C -S localhost -U SA -d "$1" -h -1 -W -w 4096 -f 65001 -i "$input"
+                    """.ReplaceLineEndings("\n"), "sqlparcel", database]);
+                break;
+            case "postgres":
+                arguments.AddRange(["psql", "-X", "-w", "-Atq", "-v", "ON_ERROR_STOP=1",
+                    "-d", database, "-U", "postgres", "-f", "-"]);
+                break;
+            case "mysql":
+                arguments.AddRange(["sh", "-c", """MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql --batch -u root -D "$1" """,
+                    "sqlparcel", database]);
+                break;
+            default:
+                throw new ArgumentException("Unsupported instance provider.");
+        }
+    }
 
     public DatabaseClient(string provider, string server, int port, string database, string? user,
         bool integrated, bool trustCertificate)
@@ -81,8 +115,10 @@ internal sealed class DatabaseClient
             start.Environment.Remove("SQLCMDPASSWORD");
         foreach (var value in arguments)
             start.ArgumentList.Add(value);
-        start.ArgumentList.Add(path);
+        if (!streamScript)
+            start.ArgumentList.Add(path);
 
+        using var input = streamScript ? File.OpenRead(path) : null;
         using var process = new Process { StartInfo = start };
         try
         {
@@ -93,12 +129,17 @@ internal sealed class DatabaseClient
             throw new InvalidOperationException($"Could not start {executable}. Check that it is on PATH.", ex);
         }
 
-        process.StandardInput.Close();
         // Database client output may contain private rows or literals. Only capture internal history queries.
         var output = capture ? process.StandardOutput.ReadToEndAsync() : null;
         Task stdout = output is null ? process.StandardOutput.BaseStream.CopyToAsync(Stream.Null) : output;
         var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
-        await Task.WhenAll(stdout, stderr, process.WaitForExitAsync());
+        async Task SendAsync()
+        {
+            using var stdin = process.StandardInput;
+            if (input != null)
+                await input.CopyToAsync(stdin.BaseStream);
+        }
+        await Task.WhenAll(SendAsync(), stdout, stderr, process.WaitForExitAsync());
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"{executable} failed during {operation} on {Target} (exit {process.ExitCode}).");
         return output == null ? "" : await output;

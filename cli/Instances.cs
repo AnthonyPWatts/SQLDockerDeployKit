@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace SqlParcel;
 
@@ -9,7 +10,24 @@ internal static class Instances
 
     internal sealed record Instance(string Id, string Image, int Port, string Provider);
 
-    internal static async Task<Instance> FindAsync(string name)
+    internal static void ValidateName(string name)
+    {
+        if (!Regex.IsMatch(name, @"\A[a-zA-Z0-9][a-zA-Z0-9_.-]+\z"))
+            throw new ArgumentException("Use a Docker container name with at least two characters.");
+    }
+
+    internal static async Task<Instance> FindHealthyAsync(string name)
+    {
+        ValidateName(name);
+        var instance = await FindAsync(name);
+        var health = await Docker.RunAsync("container", "inspect", "--format",
+            "{{if .State.Health}}{{.State.Health.Status}}{{end}}", instance.Id);
+        if (health != "healthy")
+            throw new InvalidOperationException($"Wait for {name} to be healthy before using it.");
+        return instance;
+    }
+
+    private static async Task<Instance> FindAsync(string name)
     {
         // Docker accepts partial IDs as well as names. Check both the exact name and
         // the per-instance label, then use the immutable ID for destructive commands.

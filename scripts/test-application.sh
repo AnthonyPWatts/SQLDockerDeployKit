@@ -91,6 +91,52 @@ elif [ -z "${SQLPARCEL_LINUX_CLI:-}" ]; then
 fi
 parcel reset "$name"
 test "$(query 'SELECT SUM(units) FROM stock;')" = 27
+if [ -z "${SQLPARCEL_LINUX_CLI:-}" ]; then
+    # The client and credentials are inside the running instance. No published ports.
+    managed() (
+        unset MSSQL_SA_PASSWORD SA_PASSWORD POSTGRES_PASSWORD MYSQL_ROOT_PASSWORD SQLCMDPASSWORD PGPASSWORD MYSQL_PWD
+        parcel "$@" --instance "$name" --database inventory
+    )
+    test -z "$(docker port "$name")"
+    mkdir "$work/private changes"
+    echo 'UPDATE stock SET units = units + 100 WHERE sku = 2;' > "$work/private changes/001.sql"
+    if managed apply "$work/private changes" --server localhost --execute > "$work/failure" 2>&1; then
+        echo 'Mixed connection options accepted' >&2
+        exit 1
+    fi
+    grep -Fq 'Unexpected option --server' "$work/failure"
+    managed apply "$work/private changes"
+    test "$(query 'SELECT SUM(units) FROM stock;')" = 27
+    managed apply "$work/private changes" --execute
+    test "$(query 'SELECT SUM(units) FROM stock;')" = 127
+    echo 'SELECT * FROM missing_table_for_failure_test;' > "$work/private changes/001.sql"
+    echo 'DELETE FROM stock;' > "$work/private changes/002.sql"
+    if managed apply "$work/private changes" --execute > "$work/failure" 2>&1; then
+        echo 'Broken script unexpectedly succeeded' >&2
+        exit 1
+    fi
+    grep -Fq 'failed during 001.sql' "$work/failure"
+    test "$(query 'SELECT SUM(units) FROM stock;')" = 127
+    mkdir "$work/migrations"
+    echo 'UPDATE stock SET units = units + 1 WHERE sku = 1;' > "$work/migrations/001_adjust.up.sql"
+    echo 'UPDATE stock SET units = units - 1 WHERE sku = 1;' > "$work/migrations/001_adjust.down.sql"
+    if [ "$provider" = mysql ]; then
+        if managed migrate "$work/migrations" --execute > "$work/failure" 2>&1; then
+            echo 'Unsupported migration accepted' >&2
+            exit 1
+        fi
+        grep -Fq 'support apply only' "$work/failure"
+    else
+        managed migrate "$work/migrations"
+        test "$(query 'SELECT SUM(units) FROM stock;')" = 127
+        managed migrate "$work/migrations" --execute
+        managed migrate "$work/migrations" --execute
+        test "$(query 'SELECT SUM(units) FROM stock;')" = 128
+        managed rollback "$work/migrations" --execute
+        test "$(query 'SELECT SUM(units) FROM stock;')" = 127
+    fi
+    echo "$provider private instance passed."
+fi
 if [ "$provider" != mysql ] && [ -n "${SQLPARCEL_LINUX_CLI:-}" ]; then
     # Use the real client included in the disposable database container.
     docker cp "$SQLPARCEL_LINUX_CLI" "$name:/tmp/sqlparcel"

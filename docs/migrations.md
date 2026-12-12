@@ -27,7 +27,22 @@ that must survive. A rollback runs your SQL and cannot recover data by itself.
 
 ## Preview and execute
 
-Install the provider client (`psql` or `sqlcmd`) on PATH. Use a development
+For a running SQL Server or PostgreSQL instance created by SQLParcel,
+run the built-in client without publishing a port. For example, to change
+the `inventory` database in `orders`, run the following in PowerShell.
+
+```powershell
+$target = @('--instance', 'orders', '--database', 'inventory')
+& $parcel migrate ./migrations @target
+& $parcel migrate ./migrations @target --execute
+& $parcel rollback ./migrations @target
+& $parcel rollback ./migrations @target --execute
+```
+
+The client runs as the administrator inside the container. Keep each
+script self-contained. Previewing either operation reads database history.
+
+For a separate server, install the provider client (`psql` or `sqlcmd`) on PATH. Use a development
 database and a dedicated account. The database must already exist. The
 following PowerShell example assumes `$parcel` points to the executable and
 `PGPASSWORD` is supplied by your environment.

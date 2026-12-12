@@ -176,6 +176,24 @@ See the [startup measurements](docs/startup-comparison.md) for the trade-offs.
 
 ## Existing databases
 
+### Run changes inside a managed instance
+
+Use `--instance` to run scripts on a healthy local database without opening a
+host port or installing a database client. SQLParcel uses the native client
+and administrator account inside the container. Select the database explicitly
+and review the scripts before executing. The preview lists files in order.
+
+```powershell
+& $parcel apply ./changes --instance orders --database inventory
+& $parcel apply ./changes --instance orders --database inventory --execute
+```
+
+SQL Server and PostgreSQL also support [migrate and rollback](docs/migrations.md)
+with the same target. MySQL supports `apply` only. The client receives each
+file separately. Referenced local files are unavailable inside the container.
+
+### Run changes from the host
+
 Use `apply` to run trusted scripts with a local `sqlcmd` or `psql` installation.
 The default prints the target and file order without opening a connection.
 
