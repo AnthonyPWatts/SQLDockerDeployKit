@@ -10,7 +10,13 @@ image="$name:dev"
 export MSSQL_SA_PASSWORD="Sp1!$(openssl rand -hex 16)"
 export POSTGRES_PASSWORD="$MSSQL_SA_PASSWORD"
 
-parcel() { dotnet cli/bin/Release/net10.0/SqlParcel.dll "$@"; }
+parcel() {
+    if [ -n "${SQLPARCEL_EXE:-}" ]; then
+        "$SQLPARCEL_EXE" "$@"
+    else
+        dotnet cli/bin/Release/net10.0/SqlParcel.dll "$@"
+    fi
+}
 cleanup() {
     parcel remove "$name" >/dev/null 2>&1 || true
     docker image rm "$image" >/dev/null 2>&1 || true
