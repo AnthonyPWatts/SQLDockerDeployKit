@@ -21,6 +21,7 @@ const string usage = """
     On build, --database creates a database and runs every script there. Omit for existing demo scripts.
     Snapshot stores one database in a local image. Only use data you can safely share.
     apply lists scripts. migrate and rollback read database history. Only --execute writes changes.
+    Use --to <version> with migrate or rollback. Without it migrate applies all and rollback reverts one.
     Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD), POSTGRES_PASSWORD or MYSQL_ROOT_PASSWORD.
     Ports are private unless requested. Use --port 0 for an available loopback port.
     The default readiness timeout is 180 seconds. Reset and remove discard instance data.
@@ -100,6 +101,7 @@ try
     {
         var database = Required("--database");
         var execute = options.Remove("--execute");
+        int? target = args[0] != "apply" && options.ContainsKey("--to") ? Number("--to", 0, 999999999, 0) : null;
         DatabaseClient client;
         if (options.Remove("--instance", out var instanceName))
         {
@@ -123,7 +125,7 @@ try
         if (args[0] == "apply")
             await client.ApplyAsync(args[1], execute);
         else
-            await Migrations.RunAsync(client, args[1], args[0] == "rollback", execute);
+            await Migrations.RunAsync(client, args[1], args[0] == "rollback", execute, target);
         return 0;
     }
 

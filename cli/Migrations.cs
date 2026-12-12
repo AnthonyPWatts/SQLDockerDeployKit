@@ -9,7 +9,7 @@ internal sealed record Migration(int Version, string Name, string Up, string Dow
 
 internal static class Migrations
 {
-    public static async Task RunAsync(DatabaseClient client, string directory, bool rollback, bool execute)
+    public static async Task RunAsync(DatabaseClient client, string directory, bool rollback, bool execute, int? targetVersion)
     {
         var changes = ReadChanges(directory);
         var sql = new MigrationSql(client.Provider);
@@ -20,9 +20,13 @@ internal static class Migrations
             await File.WriteAllTextAsync(path, sql.History);
             string history = await client.RunAsync(path, "reading migration history", capture: true);
             int applied = ValidateHistory(history, changes);
-            Console.WriteLine($"{client.Target} has {applied} applied migrations.");
+            var target = TargetCount(changes, applied, rollback, targetVersion);
+            int Version(int count) => count == 0 ? 0 : changes[count - 1].Version;
+            Console.WriteLine($"{client.Target} is at version {Version(applied)}. Target version {Version(target)}.");
 
-            var pending = rollback ? changes.Take(applied).TakeLast(1) : changes.Skip(applied);
+            var pending = rollback
+                ? changes.Skip(target).Take(applied - target).Reverse()
+                : changes.Skip(applied).Take(target - applied);
             foreach (var change in pending)
             {
                 var action = $"{(rollback ? "Revert" : "Apply")} {change.Name}";
@@ -40,6 +44,22 @@ internal static class Migrations
         {
             work.Delete(recursive: true);
         }
+    }
+
+    private static int TargetCount(Migration[] changes, int applied, bool rollback, int? version)
+    {
+        if (version == null)
+            return rollback ? Math.Max(0, applied - 1) : changes.Length;
+
+        // Versions are identifiers. Gaps in the sequence are valid.
+        var target = version == 0 ? 0 : Array.FindIndex(changes, change => change.Version == version) + 1;
+        if (target == 0 && version != 0)
+            throw new ArgumentException($"Unknown migration version {version}.");
+        if (rollback && target > applied)
+            throw new ArgumentException("Target is above the current version. Use migrate to move forward.");
+        if (!rollback && target < applied)
+            throw new ArgumentException("Target is below the current version. Use rollback to move back.");
+        return target;
     }
 
     private static Migration[] ReadChanges(string directory)

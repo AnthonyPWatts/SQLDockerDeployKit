@@ -76,3 +76,22 @@ echo 'INSERT INTO shipments VALUES (102);' > migrations/003_bad.up.sql
 parcel migrate migrations --execute
 test "$(query 'SELECT COUNT(*) FROM shipments;')" = 2
 echo "$provider migration integrity and rollback passed."
+
+# Version numbers may have gaps. Reject invalid directions before applying any SQL.
+echo 'INSERT INTO shipments VALUES (110);' > migrations/010_extra.up.sql
+echo 'DELETE FROM shipments WHERE id = 110;' > migrations/010_extra.down.sql
+reject 'Unknown migration version' migrate migrations --to 005 --execute
+reject 'Use migrate' rollback migrations --to 10 --execute
+reject 'Use rollback' migrate migrations --to 001 --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 2
+parcel migrate migrations --to 010 --execute
+parcel rollback migrations --to 1
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 3
+parcel rollback migrations --to 1 --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 0
+parcel migrate migrations --to 003 --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 2
+parcel rollback migrations --to 0 --execute
+parcel migrate migrations --to 001 --execute
+test "$(query 'SELECT COUNT(*) FROM shipments;')" = 0
+echo "$provider explicit migration targets passed."

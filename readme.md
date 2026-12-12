@@ -216,8 +216,9 @@ files. Native clients can execute shell commands in scripts. Review the
 files and confirm the target before using `--execute`.
 
 For repeatable upgrades, [write paired up and down migrations](docs/migrations.md).
-`migrate` checks the recorded versions and `rollback` reverts one version.
-Both commands preview changes unless you pass `--execute`.
+`migrate` applies pending versions and `rollback` reverts one by default.
+Use `--to 003` to stop at a specific version. Both commands preview changes
+unless you pass `--execute`.
 
 ## Choose Your Path
 

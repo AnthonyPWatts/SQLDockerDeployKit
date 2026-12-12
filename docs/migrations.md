@@ -61,6 +61,25 @@ version. Repeating `migrate` skips recorded changes. For SQL Server, select
 `--provider sqlserver` and supply `SQLCMDPASSWORD` or use `--integrated`
 without `--user`. Use `--port` for non-default ports.
 
+## Reproduce a particular version
+
+Use `--to` with the numeric prefix of a migration to choose where to stop.
+For a database at version 1 with migrations `001`, `003` and `010`, the
+first preview below includes versions 3 and 10. After applying them, the
+rollback preview includes just the down script for version 10.
+
+```powershell
+& $parcel migrate ./migrations @target --to 010
+& $parcel migrate ./migrations @target --to 010 --execute
+& $parcel rollback ./migrations @target --to 003
+```
+
+The target is the last version to keep. To preview reverting every applied
+change, use `rollback --to 0` with your directory and target. Review every
+down script before adding `--execute`. A missing version or a target in the
+wrong direction stops the run before any changes. Requesting the current
+version performs no work.
+
 ## History and transaction boundaries
 
 SQLParcel stores the version, name, SHA-256 checksum and time in
