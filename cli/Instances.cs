@@ -1,0 +1,122 @@
+using System.Globalization;
+
+namespace SqlParcel;
+
+internal static class Instances
+{
+    private const string Owner = "io.sqlparcel.instance";
+    private const string HostPort = "io.sqlparcel.port";
+
+    private sealed record Instance(string Id, string Image, int Port);
+
+    private static async Task<Instance> FindAsync(string name)
+    {
+        // Docker accepts partial IDs as well as names. Check both the exact name and
+        // the per-instance label, then use the immutable ID for destructive commands.
+        const string format = """{{.Id}}|{{.Name}}|{{.Image}}|{{index .Config.Labels "io.sqlparcel.instance"}}|{{index .Config.Labels "io.sqlparcel.port"}}""";
+        var fields = (await Docker.RunAsync("container", "inspect", "--format", format, name)).Split('|');
+        if (fields.Length != 5 || fields[1] != "/" + name || fields[3] != name ||
+            !int.TryParse(fields[4], CultureInfo.InvariantCulture, out var port) || port is < -1 or > 65535)
+            throw new InvalidOperationException($"Refusing to modify {name}. It is not a SQLParcel instance.");
+
+        return new Instance(fields[0], fields[2], port);
+    }
+
+    public static async Task RemoveAsync(string name)
+    {
+        var instance = await FindAsync(name);
+        await DeleteAsync(instance.Id);
+        Console.WriteLine($"Removed {name}.");
+    }
+
+    private static Task<string> DeleteAsync(string id) => Docker.RunAsync("rm", "--force", "--volumes", id);
+
+    public static async Task ResetAsync(string name, int timeout)
+    {
+        var instance = await FindAsync(name);
+        await StartAsync(name, instance.Image, instance.Port, timeout, instance.Id);
+    }
+
+    public static async Task StartAsync(string name, string image, int port, int timeout, string? replaceId = null)
+    {
+        const string format = """{{.Id}}|{{index .Config.Labels "io.sqlparcel.provider"}}""";
+        var fields = (await Docker.RunAsync("image", "inspect", "--format", format, image)).Split('|');
+        var (password, databasePort) = fields.ElementAtOrDefault(1) switch
+        {
+            "sqlserver" => (HasValue("MSSQL_SA_PASSWORD") || !HasValue("SA_PASSWORD")
+                ? "MSSQL_SA_PASSWORD" : "SA_PASSWORD", 1433),
+            "postgres" => ("POSTGRES_PASSWORD", 5432),
+            _ => throw new InvalidOperationException($"Build {image} with SQLParcel before starting it.")
+        };
+        if (!HasValue(password))
+            throw new InvalidOperationException($"Set {password} in the environment before starting {name}.");
+
+        var arguments = new List<string>
+        {
+            "create", "--pull", "never", "--env", password,
+            "--label", $"{Owner}={name}", "--label", $"{HostPort}={port}"
+        };
+        if (replaceId == null)
+            arguments.AddRange(["--name", name]);
+        if (port >= 0)
+            arguments.AddRange(["--publish", $"127.0.0.1:{(port == 0 ? "" : port.ToString(CultureInfo.InvariantCulture))}:{databasePort}"]);
+        arguments.Add(fields[0]);
+
+        // Preflight credentials, image and container creation before discarding an instance.
+        var id = await Docker.RunAsync(arguments.ToArray());
+        try
+        {
+            if (replaceId != null)
+            {
+                await DeleteAsync(replaceId);
+                await Docker.RunAsync("rename", id, name);
+            }
+
+            await WaitForReadyAsync(id, name, timeout);
+            var endpoint = port < 0 ? "" : " on " + await Docker.RunAsync("port", id, $"{databasePort}/tcp");
+            Console.WriteLine($"{name} is ready{endpoint}.");
+        }
+        catch
+        {
+            await DeleteAsync(id);
+            throw;
+        }
+    }
+
+    private static bool HasValue(string variable) => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable));
+
+    private static async Task WaitForReadyAsync(string id, string name, int timeout)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
+        var token = deadline.Token;
+        try
+        {
+            await Docker.RunAsync(token, "start", id);
+            while (true)
+            {
+                var state = await Docker.RunAsync(token, "inspect", "--format",
+                    "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}", id);
+                if (state == "running healthy")
+                    return;
+
+                if (!state.StartsWith("running ", StringComparison.Ordinal))
+                {
+                    // Only report the script name. Logs can contain arbitrary SQL and data.
+                    var logs = await Docker.RunAsync(token, "logs", "--tail", "200", id);
+                    var script = logs.Split('\n').LastOrDefault(line =>
+                        line.StartsWith("Executing /tmp/app/src/SQLScripts/", StringComparison.Ordinal) ||
+                        line.Contains(" running /docker-entrypoint-initdb.d/", StringComparison.Ordinal));
+                    var reason = script == null ? "Check the runtime credentials and engine requirements."
+                        : $"Script failed: {Path.GetFileName(script.TrimEnd())}";
+                    throw new InvalidOperationException($"{name} stopped during initialisation. {reason}");
+                }
+
+                await Task.Delay(500, token);
+            }
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{name} did not become ready within {timeout} seconds.");
+        }
+    }
+}

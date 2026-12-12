@@ -1,0 +1,105 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using SqlParcel;
+
+const string usage = """
+    sqlparcel build <directory> --provider sqlserver|postgres --tag <image:tag>
+    sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
+    sqlparcel reset <instance> [--timeout <seconds>]
+    sqlparcel remove <instance>
+
+    Start and reset read MSSQL_SA_PASSWORD (or SA_PASSWORD) or POSTGRES_PASSWORD.
+    Ports are private unless requested. Use --port 0 for an available loopback port.
+    The default readiness timeout is 180 seconds. Reset and remove discard instance data.
+    """;
+
+if (args is [] or ["--help"] or ["-h"] or ["help"])
+{
+    Console.WriteLine(usage);
+    return 0;
+}
+
+try
+{
+    if (args.Length < 2 || args[1].StartsWith('-'))
+        throw new ArgumentException(usage);
+
+    var options = new Dictionary<string, string>();
+    for (int i = 2; i < args.Length; i += 2)
+    {
+        if (i + 1 == args.Length || args[i + 1].StartsWith('-') ||
+            string.IsNullOrWhiteSpace(args[i + 1]) || !options.TryAdd(args[i], args[i + 1]))
+            throw new ArgumentException(usage);
+    }
+
+    string Required(string key) => options.Remove(key, out var value)
+        ? value : throw new ArgumentException($"Missing {key}.");
+
+    int Number(string key, int min, int max, int fallback)
+    {
+        if (!options.Remove(key, out var value))
+            return fallback;
+
+        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ||
+            number < min || number > max)
+            throw new ArgumentException($"{key} must be between {min} and {max}.");
+
+        return number;
+    }
+
+    void CheckOptions()
+    {
+        if (options.Count != 0)
+            throw new ArgumentException($"Unexpected option {options.Keys.First()}.");
+    }
+
+    if (args[0] == "build")
+    {
+        var provider = Required("--provider").ToLowerInvariant() switch
+        {
+            "sqlserver" => "sqlserver",
+            "postgresql" or "postgres" => "postgres",
+            _ => throw new ArgumentException("Choose sqlserver or postgres.")
+        };
+        var tag = Required("--tag");
+        CheckOptions();
+        await ImageBuilder.BuildAsync(args[1], provider, tag);
+        return 0;
+    }
+
+    var name = args[0] == "start" ? Required("--name") : args[1];
+    if (!Regex.IsMatch(name, @"\A[a-zA-Z0-9][a-zA-Z0-9_.-]+\z"))
+        throw new ArgumentException("Use a Docker container name with at least two characters.");
+
+    int port = args[0] == "start" ? Number("--port", 0, 65535, -1) : -1;
+    int timeout = args[0] == "remove" ? 0 : Number("--timeout", 1, 86400, 180);
+    CheckOptions();
+
+    switch (args[0])
+    {
+        case "start":
+            await Instances.StartAsync(name, args[1], port, timeout);
+            break;
+        case "reset":
+            await Instances.ResetAsync(name, timeout);
+            break;
+        case "remove":
+            await Instances.RemoveAsync(name);
+            break;
+        default:
+            throw new ArgumentException(usage);
+    }
+
+    return 0;
+}
+catch (ArgumentException e)
+{
+    Console.Error.WriteLine(e.Message);
+    return 2;
+}
+catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or TimeoutException)
+{
+    Console.Error.WriteLine(e.Message);
+    return 1;
+}
