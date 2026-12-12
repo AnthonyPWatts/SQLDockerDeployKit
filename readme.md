@@ -11,6 +11,17 @@ keep working in the others. SQLParcel combines SQLDockerDeployKit's SQL
 Server 2022 and PostgreSQL 16 images with the directory workflow from SQLBox.
 You can also [build MySQL 8.4 databases locally](providers/mysql/README.md).
 
+| Workflow | SQL Server 2022 | PostgreSQL 16 | MySQL 8.4 |
+| --- | --- | --- | --- |
+| Offline example, local image, named instances, reset | Yes | Yes | Yes |
+| Apply scripts inside a managed instance | Yes | Yes | Yes |
+| Apply scripts to an existing server | `sqlcmd` | `psql` | — |
+| Versioned migrations and rollback | Yes | Yes | — |
+| Verified local snapshot | Yes | Yes | — |
+| Published demo images and Azure templates | Yes | Yes | — |
+
+Azure is the current cloud target. AWS support is deferred.
+
 ## Local development
 
 Use Docker with Linux containers to build and run databases. The CLI can
@@ -22,7 +33,9 @@ require SQLParcel or .NET on the target machine.
 Choose a successful `main` run of [CLI downloads](https://github.com/AnthonyPWatts/SQLParcel/actions/workflows/executables.yml).
 Download the artefact for your OS and processor, extract the outer ZIP,
 verify the enclosed archive against its SHA-256 file, then unpack it.
-These are unsigned development builds. The workflow tests each executable
+These are unsigned preview builds. Each archive includes a
+[first-run guide](docs/cli-quick-start.md) and runtime notices.
+The workflow tests each executable
 on its native runner. The executable includes the .NET runtime, so use an
 updated build when the runtime receives fixes.
 
@@ -42,13 +55,14 @@ with the matching file. Run `./sqlparcel --help` after extracting.
 ### Build from source
 
 With PowerShell 7 and the .NET 10 SDK, run `pwsh -File scripts/publish-cli.ps1`
-to create an archive in `cli/bin/downloads`. For .NET projects that prefer
-a tool installation, the same source can produce a smaller, runtime-dependent
-tool package. The following commands use only the locally built package.
+to create an archive in `cli/bin/downloads`. Use the standalone build on
+machines without .NET. Teams that already install .NET 10 can build a
+smaller, runtime-dependent tool. The following commands use a locally built
+package. SQLParcel does not require a public NuGet feed.
 
 ```powershell
 dotnet pack cli -c Release -o ./cli/bin/packages
-dotnet tool install SqlParcel --source ./cli/bin/packages --tool-path ./cli/bin/tools
+dotnet tool install SqlParcel --version 0.1.0-preview.1 --source ./cli/bin/packages --tool-path ./cli/bin/tools
 $parcel = './cli/bin/tools/sqlparcel'
 ```
 
@@ -566,4 +580,8 @@ Contributions to SQLParcel are welcome. Please fork the repository and submit a 
 The SQLBox prototype has a separate [MIT notice](docs/SQLBox-LICENSE.txt).
 SQLParcel implements its directory workflow independently using this project's providers.
 
-This project is released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, for any purpose, commercial or non-commercial, and by any means. There are no restrictions. Use it as you see fit.
+The SQLParcel source is released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute it, for any purpose, commercial or non-commercial, and by any means.
+
+The bundled [.NET runtime](https://github.com/dotnet/core/blob/main/license-information.md)
+and the separately downloaded database images have their own terms. See the
+runtime notices in the standalone archive.
