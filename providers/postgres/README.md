@@ -51,8 +51,8 @@ Deploy the published PostgreSQL image to Azure Container Instances by selecting
 the PostgreSQL provider in the shared templates:
 
 ```shell
-terraform plan -var "database_provider=postgres" -var "sa_password=YourStrong!Passw0rd"
-terraform apply -var "database_provider=postgres" -var "sa_password=YourStrong!Passw0rd"
+terraform plan -var "database_provider=postgres"
+terraform apply -var "database_provider=postgres"
 ```
 
 For ARM deployments, set `databaseProvider` to `postgres`. The shared password

@@ -99,6 +99,19 @@ SQLSERVR_PID=$!
 # Wait until SQL Server accepts connections before running initialization scripts
 wait_for_sql_server
 
+# Only opt-in images create a database. Legacy scripts own their CREATE DATABASE and USE batches.
+database_args=()
+if [[ -n "${SQLPARCEL_DATABASE:-}" ]]; then
+    if [[ ! "$SQLPARCEL_DATABASE" =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] ||
+        [[ "${SQLPARCEL_DATABASE,,}" =~ ^(master|model|msdb|tempdb)$ ]]; then
+        echo "Invalid SQLPARCEL_DATABASE." >&2
+        exit 1
+    fi
+    "$SQLCMD" -b -C -S localhost -U SA -Q \
+        "IF DB_ID(N'$SQLPARCEL_DATABASE') IS NULL EXEC(N'CREATE DATABASE [$SQLPARCEL_DATABASE]');"
+    database_args=(-d "$SQLPARCEL_DATABASE")
+fi
+
 # Run the initialization script from the correct location
 SQL_SCRIPTS_PATH="/tmp/app/src/SQLScripts"
 export LC_COLLATE=C
@@ -106,7 +119,7 @@ for sql_file in "$SQL_SCRIPTS_PATH"/*.sql; do
 
     # Execute SQL initialization script and capture output
     echo "Executing $sql_file"
-    if OUTPUT=$( "$SQLCMD" -b -C -S localhost -U SA -i "$sql_file" 2>&1); then
+    if OUTPUT=$( "$SQLCMD" -b -C -S localhost -U SA "${database_args[@]}" -i "$sql_file" 2>&1); then
 
         # Log output of script execution
         echo "Output of $sql_file:"

@@ -14,7 +14,10 @@ if ($parameters.databaseProvider.defaultValue -cne 'sqlserver' -or
     'sqlparcel' -cnotin $parameters.imageNamespace.allowedValues -or
     $parameters.saPassword.type -ine 'securestring' -or
     $template.variables.selectedProvider -cne "[variables('providerSettings')[parameters('databaseProvider')]]" -or
-    $container.image -cne "[variables('selectedProvider').image]" -or
+    $parameters.databaseImage.defaultValue -cne '' -or
+    $parameters.containerGroupName.defaultValue -cne 'databasecontainergroup' -or
+    $template.resources[0].name -cne "[parameters('containerGroupName')]" -or
+    $container.image -cne "[if(empty(parameters('databaseImage')), variables('selectedProvider').image, parameters('databaseImage'))]" -or
     $container.ports[0].port -cne "[variables('selectedProvider').port]" -or
     $group.ipAddress.ports[0].port -cne $container.ports[0].port -or
     $password.name -cne "[variables('selectedProvider').passwordEnvironmentVariable]" -or

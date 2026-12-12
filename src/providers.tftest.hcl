@@ -62,3 +62,49 @@ run "legacy_postgres" {
     error_message = "The original PostgreSQL image must remain selectable."
   }
 }
+
+run "custom_postgres" {
+  command = plan
+
+  variables {
+    database_provider = "postgres"
+    database_image    = "example.org/team/stock:1.2.3"
+    database_name     = "inventory"
+  }
+
+  assert {
+    condition = (
+      azurerm_container_group.database_container_group.container[0].image == var.database_image &&
+      azurerm_container_group.database_container_group.container[0].secure_environment_variables["POSTGRES_PASSWORD"] == var.sa_password &&
+      one(azurerm_container_group.database_container_group.exposed_port).port == 5432 &&
+      output.database_name == "inventory"
+    )
+    error_message = "The custom image must preserve PostgreSQL bindings and connection information."
+  }
+}
+
+run "custom_sqlserver_digest" {
+  command = plan
+
+  variables {
+    database_image = "example.org/team/stock@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+
+  assert {
+    condition = (
+      azurerm_container_group.database_container_group.container[0].image == var.database_image &&
+      output.database_name == null
+    )
+    error_message = "Preserve the digest and avoid advertising MoviesDB for an arbitrary image."
+  }
+}
+
+run "untagged_image" {
+  command = plan
+
+  variables {
+    database_image = "example.org/team/stock"
+  }
+
+  expect_failures = [var.database_image]
+}

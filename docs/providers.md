@@ -101,9 +101,10 @@ The Terraform variable remains named `sa_password` so existing SQL Server
 automation does not break. When PostgreSQL is selected, that value is mapped to
 `POSTGRES_PASSWORD`.
 
-The sample Terraform file currently sets `subscription_id` in the AzureRM
-provider block. Change that value for your Azure subscription, or remove it if
-you prefer Terraform to use the active Azure CLI subscription.
+Set `ARM_SUBSCRIPTION_ID` in the deployment environment. A custom
+`database_image` (ARM `databaseImage`) overrides the example and namespace
+while retaining the selected provider's credential and port bindings.
+See [deploying your own image](../readme.md#deploy-your-own-image-to-azure).
 
 The Azure Container Instances templates are intended for demonstrations,
 development, and smoke testing. They expose the database port publicly and do

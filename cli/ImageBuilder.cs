@@ -2,8 +2,11 @@ namespace SqlParcel;
 
 internal static class ImageBuilder
 {
-    public static async Task BuildAsync(string directory, string provider, string tag)
+    public static async Task BuildAsync(string directory, string provider, string tag, string? database)
     {
+        if (database != null)
+            DatabaseName.Validate(database, provider);
+
         if (!Directory.Exists(directory))
             throw new ArgumentException($"SQL directory not found: {directory}");
 
@@ -40,8 +43,11 @@ internal static class ImageBuilder
             if (provider == "sqlserver")
                 Extract(context, "src/entrypoint.sh");
 
-            await Docker.RunAsync("build", "--file", Path.Combine(context.FullName, dockerfile),
-                "--tag", tag, context.FullName);
+            var arguments = new List<string> { "build", "--file", Path.Combine(context.FullName, dockerfile), "--tag", tag };
+            if (database != null)
+                arguments.AddRange(["--build-arg", $"SQLPARCEL_DATABASE={database}"]);
+            arguments.Add(context.FullName);
+            await Docker.RunAsync(arguments.ToArray());
             Console.WriteLine($"Built {tag} with {scripts.Length} scripts.");
         }
         finally

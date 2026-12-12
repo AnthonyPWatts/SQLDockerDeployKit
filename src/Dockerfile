@@ -2,6 +2,8 @@
 FROM mcr.microsoft.com/mssql/server:2022-latest
 
 ENV ACCEPT_EULA=Y
+ARG SQLPARCEL_DATABASE=""
+ENV SQLPARCEL_DATABASE=${SQLPARCEL_DATABASE}
 ENV PATH=${PATH}:/opt/mssql-tools18/bin:/opt/mssql-tools/bin
 LABEL io.sqlparcel.provider="sqlserver"
 

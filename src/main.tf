@@ -1,12 +1,29 @@
 provider "azurerm" {
   features {}
-  subscription_id = "e3861b68-a388-47fa-b00c-f4a7f5d2bc4c"
 }
 
 variable "sa_password" {
   description = "Database administrator password. SQL Server uses this for the sa account; PostgreSQL uses this for the postgres account."
   type        = string
   sensitive   = true
+}
+
+variable "database_image" {
+  description = "Trusted public image with a tag or digest. Leave empty to deploy the bundled example."
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.database_image == "" || can(regex("^([a-z0-9][a-z0-9.-]*(:[0-9]+)?/)?([a-z0-9][a-z0-9._-]*/)*[a-z0-9][a-z0-9._-]*(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[a-f0-9]{64})$", var.database_image))
+    error_message = "Supply an image with a tag or SHA-256 digest and no URL scheme or credentials."
+  }
+}
+
+variable "database_name" {
+  description = "Database already created by a custom image, for connection information only."
+  type        = string
+  default     = null
 }
 
 variable "image_namespace" {
@@ -66,7 +83,7 @@ resource "azurerm_container_group" "database_container_group" {
 
   container {
     name   = "databasecontainer"
-    image  = local.selected_provider.image
+    image  = var.database_image == "" ? local.selected_provider.image : var.database_image
     cpu    = 0.5
     memory = 2.0
 
@@ -108,8 +125,8 @@ output "database_endpoint" {
 }
 
 output "database_name" {
-  description = "Default database created by the selected provider image."
-  value       = local.selected_provider.database_name
+  description = "Name of the database when known."
+  value       = var.database_image == "" ? local.selected_provider.database_name : var.database_name
 }
 
 output "database_username" {
