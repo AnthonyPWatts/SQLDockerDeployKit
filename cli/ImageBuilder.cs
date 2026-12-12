@@ -2,7 +2,7 @@ namespace SqlParcel;
 
 internal static class ImageBuilder
 {
-    public static async Task BuildAsync(string directory, string provider, string tag, string? database)
+    public static async Task<string> BuildAsync(string directory, string provider, string tag, string? database, bool noCache)
     {
         if (database != null)
             DatabaseName.Validate(database, provider);
@@ -25,8 +25,9 @@ internal static class ImageBuilder
                     copy.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
             }
 
-            await BuildContextAsync(context, provider, tag, database);
+            var id = await BuildContextAsync(context, provider, tag, database, noCache: noCache);
             Console.WriteLine($"Built {tag} with {scripts.Length} scripts.");
+            return id;
         }
         finally
         {
@@ -34,8 +35,8 @@ internal static class ImageBuilder
         }
     }
 
-    internal static async Task BuildContextAsync(DirectoryInfo context, string provider, string tag,
-        string? database, string? extraInstructions = null)
+    internal static async Task<string> BuildContextAsync(DirectoryInfo context, string provider, string tag,
+        string? database, string? extraInstructions = null, bool noCache = false)
     {
         var dockerfile = $"providers/{provider}/Dockerfile";
         Extract(context, dockerfile);
@@ -46,11 +47,16 @@ internal static class ImageBuilder
         var path = Path.Combine(context.FullName, dockerfile);
         if (extraInstructions != null)
             await File.AppendAllTextAsync(path, "\n" + extraInstructions + "\n");
-        var arguments = new List<string> { "build", "--file", path, "--tag", tag };
+        // The tag might move between building and starting. Keep the ID from this build.
+        var idFile = Path.Combine(context.FullName, "image.id");
+        var arguments = new List<string> { "build", "--file", path, "--tag", tag, "--iidfile", idFile };
+        if (noCache)
+            arguments.Add("--no-cache");
         if (database != null)
             arguments.AddRange(["--build-arg", $"SQLPARCEL_DATABASE={database}"]);
         arguments.Add(context.FullName);
         await Docker.RunAsync(arguments.ToArray());
+        return (await File.ReadAllTextAsync(idFile)).Trim();
     }
 
     private static void Extract(DirectoryInfo context, string path)

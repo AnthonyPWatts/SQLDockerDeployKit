@@ -75,9 +75,8 @@ skip `init` and give `build` their directory.
 
 ```powershell
 & $parcel init ./movie-scripts --provider sqlserver
-& $parcel build ./movie-scripts --provider sqlserver --tag movies:dev
 $env:MSSQL_SA_PASSWORD = 'Sp1!' + [guid]::NewGuid().ToString('N')
-& $parcel start movies:dev --name movies-a --port 0
+& $parcel build ./movie-scripts --provider sqlserver --tag movies:dev --start movies-a --port 0
 & $parcel start movies:dev --name movies-b --port 0
 & $parcel list
 docker exec movies-a bash -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" sqlcmd -C -S localhost -U SA -i /tmp/app/provider/smoke-query.sql'
@@ -121,6 +120,10 @@ docker exec movies-pg psql -U postgres -d moviesdb -f /usr/local/share/sqldocker
   names such as `001_schema.sql`, `002_seed.sql` and `003_indexes.sql`.
   SQL Server supports `GO` via `sqlcmd`. PostgreSQL uses `psql`.
   Each file gets a new connection. Include `USE` or `\connect` as needed.
+- Omit `--start` to build only. With `--start`, SQLParcel uses the image ID
+  from this build, even if another build moves the tag. If startup fails,
+  the image remains available for a separate `start`. Add `--no-cache` to
+  rebuild without reusing Docker build layers.
 - Use trusted SQL only. The scripts become part of the image. Keep credentials
   and private data out of scripts you share. Supply the provider password in
   the calling environment on each start or reset. Docker administrators can

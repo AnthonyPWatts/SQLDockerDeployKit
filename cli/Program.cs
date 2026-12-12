@@ -6,6 +6,7 @@ using SqlParcel;
 const string usage = """
     sqlparcel init <new-directory> --provider sqlserver|postgres|mysql
     sqlparcel build <directory> --provider sqlserver|postgres|mysql --tag <image:tag> [--database <name>]
+        [--no-cache] [--start <instance> [--port <host-port>] [--timeout <seconds>]]
     sqlparcel start <image:tag> --name <instance> [--port <host-port>] [--timeout <seconds>]
     sqlparcel list [--json]
     sqlparcel reset <instance> [--timeout <seconds>]
@@ -56,7 +57,7 @@ try
         var key = args[i];
         if (!key.StartsWith("--", StringComparison.Ordinal) || options.ContainsKey(key))
             throw new ArgumentException(usage);
-        if (key is "--integrated" or "--trust-server-certificate" or "--execute")
+        if (key is "--integrated" or "--trust-server-certificate" or "--execute" or "--no-cache")
         {
             options.Add(key, "true");
             continue;
@@ -165,8 +166,19 @@ try
         var provider = Provider(local: true);
         var tag = Required("--tag");
         options.Remove("--database", out var database);
+        var noCache = options.Remove("--no-cache");
+        options.Remove("--start", out var startName);
+        int startPort = startName == null ? -1 : Number("--port", 0, 65535, -1);
+        int startTimeout = startName == null ? 0 : Number("--timeout", 1, 86400, 180);
         CheckOptions();
-        await ImageBuilder.BuildAsync(args[1], provider, tag, database);
+        if (startName != null)
+        {
+            Instances.ValidateName(startName);
+            Instances.StartSettings(provider, tag, startName);
+        }
+        var imageId = await ImageBuilder.BuildAsync(args[1], provider, tag, database, noCache);
+        if (startName != null)
+            await Instances.StartAsync(startName, imageId, startPort, startTimeout);
         return 0;
     }
 

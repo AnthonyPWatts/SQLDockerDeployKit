@@ -13,9 +13,8 @@ In PowerShell, run these commands from the extracted directory.
 $parcel = './sqlparcel.exe'
 & $parcel --version
 & $parcel init ./movie-scripts --provider postgres
-& $parcel build ./movie-scripts --provider postgres --tag movies:preview
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N')
-& $parcel start movies:preview --name movie-demo --port 0
+& $parcel build ./movie-scripts --provider postgres --tag movies:preview --start movie-demo --port 0
 & $parcel list
 docker exec movie-demo psql -U postgres -d moviesdb -c 'SELECT COUNT(*) FROM movies'
 ```
@@ -25,9 +24,8 @@ On Linux or macOS, use Bash and OpenSSL.
 ```bash
 ./sqlparcel --version
 ./sqlparcel init ./movie-scripts --provider postgres
-./sqlparcel build ./movie-scripts --provider postgres --tag movies:preview
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-./sqlparcel start movies:preview --name movie-demo --port 0
+./sqlparcel build ./movie-scripts --provider postgres --tag movies:preview --start movie-demo --port 0
 ./sqlparcel list
 docker exec movie-demo psql -U postgres -d moviesdb -c 'SELECT COUNT(*) FROM movies'
 ```

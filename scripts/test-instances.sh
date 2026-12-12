@@ -91,15 +91,20 @@ grep -Fxq 'local changes' "$source_dir/002_seed_data.sql"
 mkdir "$scripts/ignored"
 echo 'invalid SQL' > "$scripts/ignored/004.sql"
 echo 'invalid SQL' > "$scripts/notes.txt"
-parcel build "$scripts" --provider "$provider" --tag "$image"
+reject 'Unexpected option --port' build "$scripts" --provider "$provider" --tag "$image" --port 0
+reject 'Docker container name' build "$scripts" --provider "$provider" --tag "$image" --start 'bad name'
+(unset MSSQL_SA_PASSWORD SA_PASSWORD POSTGRES_PASSWORD MYSQL_ROOT_PASSWORD
+ reject 'in the environment' build "$scripts" --provider "$provider" --tag "$image" --start "$first")
+test -z "$(docker image ls -q "$image")"
+parcel build "$scripts" --provider "$provider" --tag "$image" --start "$first" --port 0 --no-cache
+test "$(docker inspect -f '{{.Image}}' "$first")" = "$(docker image inspect -f '{{.Id}}' "$image")"
 other_id=$(docker create --name "$other" --volume /sentinel "$image")
 volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/sentinel"}}{{.Name}}{{end}}{{end}}' "$other_id")
 reject "not a SQLParcel instance" reset "$other"
 reject "not a SQLParcel instance" remove "$other"
 reject "already in use" start "$image" --name "$other"
-reject "did not become ready" start "$image" --name "$first" --timeout 1
+reject "did not become ready" start "$image" --name "$second" --timeout 1
 
-parcel start "$image" --name "$first" --port 0
 parcel start "$image" --name "$second"
 [[ "$(docker port "$first")" == *'127.0.0.1:'* ]]
 test -z "$(docker port "$second")"
